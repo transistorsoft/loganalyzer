@@ -25,7 +25,19 @@ meta:
     4.4.1: 79aecefa68a60de6b5083e9e2206dc6b5a0f43a4
     4.4.2: 1f72ad04273132135cbd1e51069628f5aed82790
     4.4.3: c6a26874ec83726b672b0c751e5601a3972f3ff5
-    4.4.4: 66d7b9ccfaaf70dc3d7813de70a5e9ef2e1ea7fe
+    4.4.4: f8e19ffe328a0d3133d225fcca5252669528a479
+    4.4.5: e98c68b13c86fea03c00ef81ca3a6e14fe38405a
+    4.5.0: 5425de7fdd3fb33a5b74d28d999182dcdcae0d12
+    4.5.1: 29f7222bb679579640b31fff1d41c095c474ea1f
+    4.5.2: bf0844c8956133175c6f068ee2bcbaf67af76835
+    4.6.0: 202e4477a05eca71206fc32cfcdad2dfa78eeed3
+    4.6.1: 25b51f3498c32dcd5cc6f679332d7f0c0aabac21
+    4.7.0: c02b18c74b2cbb217520864c3c61572b2d98af3b
+    4.7.1: 13261bdab2b837fd8b0bd9ff330b87012119d709
+    4.7.2: 89f205b31765d91da6c4761c2544d4ac9b7375cd
+    4.7.3: ba53a50c3f9639773fcf99a29c5aef71bc870edb
+    4.8.0: 0f56d43db60c858133682fa067d64d49d5e1233f
+    4.8.1: 2d477a11ee806332b7e2e24c29bb498e77571a4d
   source_root: TSLocationManager/TSLocationManager
 entries:
 - id: DatabaseQueue.finishMigration#1
@@ -379,9 +391,21 @@ entries:
   - ℹ[︎️]?(?:__\d+)?\-\[TSAuthorization\ resolve:success:failure:\](?:_block_invoke(?:_?\d+)?)?\ 🔑\ Refreshed\ access\-token\ from\ host\ (?s:.*?),\ (?s:.*?)$
   anchor: -[TSAuthorization resolve:success:failure:]
   valid_from: null
-  valid_to: null
+  valid_to: 4.7.3
   flags: []
 - id: TSAuthorization.resolve:success:failure:#7
+  class: TSAuthorization
+  method: 'resolve:success:failure:'
+  level: DEBUG
+  icon: 🔵
+  macro: TSLogDebug
+  patterns:
+  - 🔵[︎️]? (?:__\d+)?\-\[TSAuthorization\ resolve:success:failure:\](?:_block_invoke(?:_?\d+)?)? 🔑\ Refreshed\ access\-token\ from\ host\ (?s:.*?)$
+  anchor: -[TSAuthorization resolve:success:failure:]
+  valid_from: 4.8.0
+  valid_to: null
+  flags: []
+- id: TSAuthorization.resolve:success:failure:#8
   class: TSAuthorization
   method: 'resolve:success:failure:'
   level: WARN
@@ -656,6 +680,30 @@ entries:
   - ⚠[︎️]?(?:__\d+)?\-\[TSConfig\ updateWithDictionaryUnsafe:\](?:_block_invoke(?:_?\d+)?)?\ TSConfig:\ Unknown\ configuration\ key:\ (?s:.*?)$
   anchor: -[TSConfig updateWithDictionaryUnsafe:]
   valid_from: null
+  valid_to: 4.7.0
+  flags: []
+- id: TSConfig.updateWithDictionaryUnsafe:fromDefaults:#1
+  class: TSConfig
+  method: 'updateWithDictionaryUnsafe:fromDefaults:'
+  level: WARN
+  icon: ⚠
+  macro: TSLogWarn
+  patterns:
+  - ⚠[︎️]? (?:__\d+)?\-\[TSConfig\ updateWithDictionaryUnsafe:fromDefaults:\](?:_block_invoke(?:_?\d+)?)? TSConfig:\ Unknown\ configuration\ key:\ (?s:.*?)$
+  anchor: -[TSConfig updateWithDictionaryUnsafe:fromDefaults:]
+  valid_from: 4.7.1
+  valid_to: null
+  flags: []
+- id: TSConfig.updateWithDictionaryUnsafe:fromDefaults:#2
+  class: TSConfig
+  method: 'updateWithDictionaryUnsafe:fromDefaults:'
+  level: WARN
+  icon: ⚠
+  macro: TSLogWarn
+  patterns:
+  - ⚠[︎️]? (?:__\d+)?\-\[TSConfig\ updateWithDictionaryUnsafe:fromDefaults:\](?:_block_invoke(?:_?\d+)?)? TSConfig:\ Ignoring\ (?s:.*?)\ —\ expected\ a\ number\ or\ boolean,\ got\ (?s:.*?)$
+  anchor: -[TSConfig updateWithDictionaryUnsafe:fromDefaults:]
+  valid_from: 4.7.1
   valid_to: null
   flags: []
 - id: TSConfigBuilder.getPropertyType:#1
@@ -1437,13 +1485,38 @@ entries:
   icon: ⚠
   macro: TSLogWarn
   patterns:
+  - ⚠[︎️]? (?:__\d+)?\-\[TSGeofenceManager\ handleGeofenceEvent:action:\](?:_block_invoke(?:_?\d+)?)? (?s:.*?)\ (?s:.*?)\ ignored:\ the\ stored\ config\ could\ not\ be\ decrypted\ and\ the\ app\ has\ not\
+    called\ ready\(\)$
+  anchor: ' ignored: the stored config could not be decrypted and the app has not called ready()'
+  valid_from: 4.8.0
+  valid_to: null
+  flags: []
+- id: TSGeofenceManager.handleGeofenceEvent:action:#2
+  class: TSGeofenceManager
+  method: 'handleGeofenceEvent:action:'
+  level: INFO
+  icon: 🔵
+  macro: TSLogNotice
+  patterns:
+  - 🔵[︎️]? (?:__\d+)?\-\[TSGeofenceManager\ handleGeofenceEvent:action:\](?:_block_invoke(?:_?\d+)?)? (?s:.*?)\ (?s:.*?)\ while\ tracking\ is\ off:\ stop\ monitoring\ it$
+  anchor: -[TSGeofenceManager handleGeofenceEvent:action:]
+  valid_from: 4.7.2
+  valid_to: null
+  flags: []
+- id: TSGeofenceManager.handleGeofenceEvent:action:#3
+  class: TSGeofenceManager
+  method: 'handleGeofenceEvent:action:'
+  level: WARN
+  icon: ⚠
+  macro: TSLogWarn
+  patterns:
   - ⚠[︎️]? (?:__\d+)?\-\[TSGeofenceManager\ handleGeofenceEvent:action:\](?:_block_invoke(?:_?\d+)?)? Failed\ to\ find\ a\ TSGeofence\ from\ monitoredGeofences:\ (?s:.*?)$
   - ⚠[︎️]?(?:__\d+)?\-\[TSGeofenceManager\ handleGeofenceEvent:action:\](?:_block_invoke(?:_?\d+)?)?\ Failed\ to\ find\ a\ TSGeofence\ from\ monitoredGeofences:\ (?s:.*?)$
   anchor: 'Failed to find a TSGeofence from monitoredGeofences: '
   valid_from: null
   valid_to: null
   flags: []
-- id: TSGeofenceManager.handleGeofenceEvent:action:#2
+- id: TSGeofenceManager.handleGeofenceEvent:action:#4
   class: TSGeofenceManager
   method: 'handleGeofenceEvent:action:'
   level: VERBOSE
@@ -1708,6 +1781,18 @@ entries:
   - ⚠[︎️]?(?:__\d+)?\-\[TSGeolocationConfig\ propertySpecs\](?:_block_invoke(?:_?\d+)?)?\ TSGeolocationConfig:\ locationAuthorizationAlert\ must\ be\ a\ dictionary,\ got\ (?s:.*?)$
   anchor: 'TSGeolocationConfig: locationAuthorizationAlert must be a dictionary, got '
   valid_from: null
+  valid_to: null
+  flags: []
+- id: TSGeolocationConfig.propertySpecs#3
+  class: TSGeolocationConfig
+  method: propertySpecs
+  level: WARN
+  icon: ⚠
+  macro: TSLogWarn
+  patterns:
+  - ⚠[︎️]? (?:__\d+)?\-\[TSGeolocationConfig\ propertySpecs\](?:_block_invoke(?:_?\d+)?)? TSGeolocationConfig:\ locationAuthorizationAlert\.(?s:.*?)\ must\ be\ a\ string,\ got\ (?s:.*?);\ using\ the\ default$
+  anchor: 'TSGeolocationConfig: locationAuthorizationAlert.'
+  valid_from: 4.7.1
   valid_to: null
   flags: []
 - id: TSGeolocationConfig.validateConfiguration#1
@@ -3360,6 +3445,19 @@ entries:
   valid_to: null
   flags:
   - passthrough
+- id: TSLocationManager.init#2
+  class: TSLocationManager
+  method: init
+  level: WARN
+  icon: ⚠
+  macro: TSLogWarn
+  patterns:
+  - ⚠[︎️]? (?:__\d+)?\-\[TSLocationManager\ init\](?:_block_invoke(?:_?\d+)?)? (?s:.*?)$
+  anchor: -[TSLocationManager init]
+  valid_from: 4.6.0
+  valid_to: null
+  flags:
+  - passthrough
 - id: TSLocationManager.insertLocation:success:failure:#1
   class: TSLocationManager
   method: 'insertLocation:success:failure:'
@@ -3506,6 +3604,19 @@ entries:
 - id: TSLocationManager.ready#1
   class: TSLocationManager
   method: ready
+  level: WARN
+  icon: ⚠
+  macro: TSLogWarn
+  patterns:
+  - ⚠[︎️]? (?:__\d+)?\-\[TSLocationManager\ ready\](?:_block_invoke(?:_?\d+)?)? The\ stored\ config\ could\ not\ be\ decrypted\ at\ launch:\ replaced\ by\ the\ config\ the\ app\ supplied;\ stored\ runtime\
+    state\ restored$
+  anchor: 'The stored config could not be decrypted at launch: replaced by the config the app supplied; stored runtime state restored'
+  valid_from: 4.8.0
+  valid_to: null
+  flags: []
+- id: TSLocationManager.ready#2
+  class: TSLocationManager
+  method: ready
   level: INFO
   icon: 🔵
   macro: TSLogNotice
@@ -3516,7 +3627,7 @@ entries:
   valid_from: null
   valid_to: null
   flags: []
-- id: TSLocationManager.ready#2
+- id: TSLocationManager.ready#3
   class: TSLocationManager
   method: ready
   level: INFO
@@ -3540,6 +3651,18 @@ entries:
   - ℹ[︎️]?(?:__\d+)?\-\[TSLocationManager\ removeListeners\](?:_block_invoke(?:_?\d+)?)?\ $
   anchor: -[TSLocationManager removeListeners]
   valid_from: null
+  valid_to: null
+  flags: []
+- id: TSLocationManager.requestPermission:success:failure:#1
+  class: TSLocationManager
+  method: 'requestPermission:success:failure:'
+  level: WARN
+  icon: ⚠
+  macro: TSLogWarn
+  patterns:
+  - ⚠[︎️]? (?:__\d+)?\-\[TSLocationManager\ requestPermission:success:failure:\](?:_block_invoke(?:_?\d+)?)? requestPermission:\ unknown\ permission\ '(?s:.*?)'\ —\ treating\ as\ the\ no\-argument\ form$
+  anchor: -[TSLocationManager requestPermission:success:failure:]
+  valid_from: 4.6.0
   valid_to: null
   flags: []
 - id: TSLocationManager.start#1
@@ -3673,6 +3796,18 @@ entries:
   valid_to: null
   flags:
   - passthrough
+- id: TSLocationRequestService.emitComplete:forRequest:#1
+  class: TSLocationRequestService
+  method: 'emitComplete:forRequest:'
+  level: WARN
+  icon: ⚠
+  macro: TSLogWarn
+  patterns:
+  - ⚠[︎️]? (?:__\d+)?\-\[TSLocationRequestService\ emitComplete:forRequest:\](?:_block_invoke(?:_?\d+)?)? \[(?s:.*?)\]\ completed\ without\ a\ TSLocation:\ nothing\ emitted$
+  anchor: -[TSLocationRequestService emitComplete:forRequest:]
+  valid_from: 4.8.1
+  valid_to: null
+  flags: []
 - id: TSLocationRequestService.locationManager:didFailWithError:#1
   class: TSLocationRequestService
   method: 'locationManager:didFailWithError:'
@@ -3738,6 +3873,18 @@ entries:
   - 🔵[︎️]?(?:__\d+)?\-\[TSLocationRequestService\ locationManagerDidPauseLocationUpdates:\](?:_block_invoke(?:_?\d+)?)?\ Paused\ location\-updates$
   anchor: -[TSLocationRequestService locationManagerDidPauseLocationUpdates:]
   valid_from: null
+  valid_to: 4.4.5
+  flags: []
+- id: TSLocationRequestService.onStationaryPause:heldFor:#1
+  class: TSLocationRequestService
+  method: 'onStationaryPause:heldFor:'
+  level: INFO
+  icon: 🔵
+  macro: TSLogNotice
+  patterns:
+  - 🔵[︎️]? (?:__\d+)?\-\[TSLocationRequestService\ onStationaryPause:heldFor:\](?:_block_invoke(?:_?\d+)?)? Paused\ location\-updates\ \[source:\ (?s:.*?)(?s:.*?)\]$
+  anchor: -[TSLocationRequestService onStationaryPause:heldFor:]
+  valid_from: 4.5.0
   valid_to: null
   flags: []
 - id: TSLocationRequestService.requestLocation:#1
@@ -3791,6 +3938,18 @@ entries:
   valid_from: null
   valid_to: null
   flags: []
+- id: TSLocationRequestService.resumeSuspendedStreamsLocked#1
+  class: TSLocationRequestService
+  method: resumeSuspendedStreamsLocked
+  level: INFO
+  icon: 🟢
+  macro: TSLogOn
+  patterns:
+  - 🟢[︎️]? (?:__\d+)?\-\[TSLocationRequestService\ resumeSuspendedStreamsLocked\](?:_block_invoke(?:_?\d+)?)? ▶️\ \[sentinel\]\ movement\ —\ resuming\ -?\d+\ stream\(s\)$
+  anchor: -[TSLocationRequestService resumeSuspendedStreamsLocked]
+  valid_from: 4.5.0
+  valid_to: null
+  flags: []
 - id: TSLocationRequestService.scheduleTimeoutLockedForRequest:#1
   class: TSLocationRequestService
   method: 'scheduleTimeoutLockedForRequest:'
@@ -3802,6 +3961,31 @@ entries:
   - ⏰[︎️]?(?:__\d+)?\-\[TSLocationRequestService\ scheduleTimeoutLockedForRequest:\](?:_block_invoke(?:_?\d+)?)?\ TIMEOUT:\ (?s:.*?)$
   anchor: -[TSLocationRequestService scheduleTimeoutLockedForRequest:]
   valid_from: null
+  valid_to: null
+  flags: []
+- id: TSLocationRequestService.scheduleTimeoutLockedForRequest:#2
+  class: TSLocationRequestService
+  method: 'scheduleTimeoutLockedForRequest:'
+  level: WARN
+  icon: ⚠
+  macro: TSLogWarn
+  patterns:
+  - ⚠[︎️]? (?:__\d+)?\-\[TSLocationRequestService\ scheduleTimeoutLockedForRequest:\](?:_block_invoke(?:_?\d+)?)? \[(?s:.*?)\]\ no\ fix\ before\ the\ timeout:\ using\ the\ last\ known\ location,\ -?[\d.]+\
+    s\ old$
+  anchor: '] no fix before the timeout: using the last known location, '
+  valid_from: 4.8.1
+  valid_to: null
+  flags: []
+- id: TSLocationRequestService.scheduleTimeoutLockedForRequest:#3
+  class: TSLocationRequestService
+  method: 'scheduleTimeoutLockedForRequest:'
+  level: WARN
+  icon: ⚠
+  macro: TSLogWarn
+  patterns:
+  - ⚠[︎️]? (?:__\d+)?\-\[TSLocationRequestService\ scheduleTimeoutLockedForRequest:\](?:_block_invoke(?:_?\d+)?)? \[(?s:.*?)\]\ dropped:\ no\ fix\ before\ the\ timeout\ and\ no\ last\ known\ location$
+  anchor: '] dropped: no fix before the timeout and no last known location'
+  valid_from: 4.8.1
   valid_to: null
   flags: []
 - id: TSLocationRequestService.startStream:#1
@@ -4133,6 +4317,30 @@ entries:
   valid_from: null
   valid_to: null
   flags: []
+- id: TSOdometer.acceptSetOdometerFix:generation:#1
+  class: TSOdometer
+  method: 'acceptSetOdometerFix:generation:'
+  level: DEBUG
+  icon: 🔵
+  macro: TSLogDebug
+  patterns:
+  - 🔵[︎️]? (?:__\d+)?\-\[TSOdometer\ acceptSetOdometerFix:generation:\](?:_block_invoke(?:_?\d+)?)? setOdometer's\ fix\ arrived\ while\ tracking\ is\ off;\ ignored$
+  anchor: setOdometer's fix arrived while tracking is off; ignored
+  valid_from: 4.8.1
+  valid_to: null
+  flags: []
+- id: TSOdometer.acceptSetOdometerFix:generation:#2
+  class: TSOdometer
+  method: 'acceptSetOdometerFix:generation:'
+  level: DEBUG
+  icon: 🔵
+  macro: TSLogDebug
+  patterns:
+  - 🔵[︎️]? (?:__\d+)?\-\[TSOdometer\ acceptSetOdometerFix:generation:\](?:_block_invoke(?:_?\d+)?)? setOdometer's\ fix\ arrived\ after\ the\ reference\ was\ forgotten\ or\ reset;\ ignored$
+  anchor: setOdometer's fix arrived after the reference was forgotten or reset; ignored
+  valid_from: 4.8.1
+  valid_to: null
+  flags: []
 - id: TSOdometer.applyConfig:#1
   class: TSOdometer
   method: 'applyConfig:'
@@ -4157,7 +4365,7 @@ entries:
   - ℹ[︎️]?(?:__\d+)?\-\[TSOdometer\ evaluateLocation:type:withMetrics:\](?:_block_invoke(?:_?\d+)?)?\ accumulate\?\ -?\d+,\ a=-?[\d.]+,\ decision=-?\d+,\ dS=-?[\d.]+$
   anchor: -[TSOdometer evaluateLocation:type:withMetrics:]
   valid_from: null
-  valid_to: null
+  valid_to: 4.8.0
   flags: []
 - id: TSOdometer.evaluateLocation:type:withMetrics:#2
   class: TSOdometer
@@ -4170,6 +4378,31 @@ entries:
   - ℹ[︎️]?(?:__\d+)?\-\[TSOdometer\ evaluateLocation:type:withMetrics:\](?:_block_invoke(?:_?\d+)?)?\ step=-?[\d.]+m\ σ=-?[\d.]+m\ total=-?[\d.]+m$
   anchor: -[TSOdometer evaluateLocation:type:withMetrics:]
   valid_from: null
+  valid_to: 4.8.0
+  flags: []
+- id: TSOdometer.evaluateLocation:type:withMetrics:generation:checkGeneration:#1
+  class: TSOdometer
+  method: 'evaluateLocation:type:withMetrics:generation:checkGeneration:'
+  level: DEBUG
+  icon: 🔵
+  macro: TSLogDebug
+  patterns:
+  - 🔵[︎️]? (?:__\d+)?\-\[TSOdometer\ evaluateLocation:type:withMetrics:generation:checkGeneration:\](?:_block_invoke(?:_?\d+)?)? (?s:.*?)$
+  anchor: -[TSOdometer evaluateLocation:type:withMetrics:generation:checkGeneration:]
+  valid_from: 4.8.1
+  valid_to: null
+  flags:
+  - passthrough
+- id: TSOdometer.exportDiagnosticsToCSV:#1
+  class: TSOdometer
+  method: 'exportDiagnosticsToCSV:'
+  level: INFO
+  icon: 🔵
+  macro: TSLogNotice
+  patterns:
+  - 🔵[︎️]? (?:__\d+)?\-\[TSOdometer\ exportDiagnosticsToCSV:\](?:_block_invoke(?:_?\d+)?)? exportDiagnosticsToCSV:\ no\ longer\ available;\ enable\ geolocation\.filter\.kalmanDebug\ for\ per\-fix\ values$
+  anchor: 'exportDiagnosticsToCSV: no longer available; enable geolocation.filter.kalmanDebug for per-fix values'
+  valid_from: 4.8.1
   valid_to: null
   flags: []
 - id: TSOdometer.incrementOdometer#1
@@ -4185,6 +4418,19 @@ entries:
   valid_from: null
   valid_to: null
   flags: []
+- id: TSOdometer.load#1
+  class: TSOdometer
+  method: load
+  level: WARN
+  icon: ⚠
+  macro: TSLogWarn
+  patterns:
+  - ⚠[︎️]? (?:__\d+)?\-\[TSOdometer\ load\](?:_block_invoke(?:_?\d+)?)? (?s:.*?)$
+  anchor: -[TSOdometer load]
+  valid_from: 4.8.1
+  valid_to: null
+  flags:
+  - passthrough
 - id: TSOdometer.onMotionChange:#1
   class: TSOdometer
   method: 'onMotionChange:'
@@ -4196,6 +4442,18 @@ entries:
   - ℹ[︎️]?(?:__\d+)?\-\[TSOdometer\ onMotionChange:\](?:_block_invoke(?:_?\d+)?)?\ Filter\ state:\ odometer=-?[\d.]+m\ ±-?[\d.]+m$
   anchor: -[TSOdometer onMotionChange:]
   valid_from: null
+  valid_to: null
+  flags: []
+- id: TSOdometer.onMotionChange:#2
+  class: TSOdometer
+  method: 'onMotionChange:'
+  level: DEBUG
+  icon: 🔵
+  macro: TSLogDebug
+  patterns:
+  - 🔵[︎️]? (?:__\d+)?\-\[TSOdometer\ onMotionChange:\](?:_block_invoke(?:_?\d+)?)? kalmanDebug\ motionchange\ isMoving=-?\d+\ held=-?[\d.]+$
+  anchor: kalmanDebug motionchange isMoving=
+  valid_from: 4.8.1
   valid_to: null
   flags: []
 - id: TSOdometer.reset#1
@@ -4372,6 +4630,18 @@ entries:
 - id: TSRPC.run:#2
   class: TSRPC
   method: 'run:'
+  level: ERROR
+  icon: ‼
+  macro: TSLogError
+  patterns:
+  - ‼[︎️]? (?:__\d+)?\-\[TSRPC\ run:\](?:_block_invoke(?:_?\d+)?)? \[RPC\ Error\]\ An\ action\ must\ be\ an\ Array\ of\ \[command,\ argument\]:\ (?s:.*?)$
+  anchor: '[RPC Error] An action must be an Array of [command, argument]: '
+  valid_from: 4.7.3
+  valid_to: null
+  flags: []
+- id: TSRPC.run:#3
+  class: TSRPC
+  method: 'run:'
   level: WARN
   icon: ⚠
   macro: TSLogWarn
@@ -4440,6 +4710,30 @@ entries:
   valid_from: null
   valid_to: null
   flags: []
+- id: TSRPCAction.destroyLocations#1
+  class: TSRPCAction
+  method: destroyLocations
+  level: ERROR
+  icon: ‼
+  macro: TSLogError
+  patterns:
+  - ‼[︎️]? (?:__\d+)?\-\[TSRPCAction\ destroyLocations\](?:_block_invoke(?:_?\d+)?)? destroyLocations\ failure:\ (?s:.*?)$
+  anchor: -[TSRPCAction destroyLocations]
+  valid_from: 4.7.3
+  valid_to: null
+  flags: []
+- id: TSRPCAction.dispatch#1
+  class: TSRPCAction
+  method: dispatch
+  level: WARN
+  icon: ⚠
+  macro: TSLogWarn
+  patterns:
+  - ⚠[︎️]? (?:__\d+)?\-\[TSRPCAction\ dispatch\](?:_block_invoke(?:_?\d+)?)? Unknown\ action:\ (?s:.*?)$
+  anchor: -[TSRPCAction dispatch]
+  valid_from: 4.7.3
+  valid_to: null
+  flags: []
 - id: TSRPCAction.ensureArgs:#1
   class: TSRPCAction
   method: 'ensureArgs:'
@@ -4471,6 +4765,20 @@ entries:
 - id: TSRPCAction.execute:#1
   class: TSRPCAction
   method: 'execute:'
+  level: ERROR
+  icon: ‼
+  macro: TSLogError
+  patterns:
+  - ‼[︎️]? (?:__\d+)?\-\[TSRPCAction\ execute:\](?:_block_invoke(?:_?\d+)?)? Invalid\ command:\ null$
+  - ❌[︎️]? (?:__\d+)?\-\[TSRPCAction\ execute:\](?:_block_invoke(?:_?\d+)?)? Invalid\ command:\ null$
+  - ‼[︎️]?(?:__\d+)?\-\[TSRPCAction\ execute:\](?:_block_invoke(?:_?\d+)?)?\ Invalid\ command:\ null$
+  anchor: -[TSRPCAction execute:]
+  valid_from: null
+  valid_to: 4.7.2
+  flags: []
+- id: TSRPCAction.execute:#2
+  class: TSRPCAction
+  method: 'execute:'
   level: VERBOSE
   icon: ''
   macro: TSLogDump
@@ -4481,21 +4789,31 @@ entries:
   valid_to: null
   flags:
   - passthrough
-- id: TSRPCAction.execute:#2
+- id: TSRPCAction.execute:#3
   class: TSRPCAction
   method: 'execute:'
   level: ERROR
   icon: ‼
   macro: TSLogError
   patterns:
-  - ‼[︎️]? (?:__\d+)?\-\[TSRPCAction\ execute:\](?:_block_invoke(?:_?\d+)?)? Invalid\ command:\ null$
-  - ❌[︎️]? (?:__\d+)?\-\[TSRPCAction\ execute:\](?:_block_invoke(?:_?\d+)?)? Invalid\ command:\ null$
-  - ‼[︎️]?(?:__\d+)?\-\[TSRPCAction\ execute:\](?:_block_invoke(?:_?\d+)?)?\ Invalid\ command:\ null$
+  - ‼[︎️]? (?:__\d+)?\-\[TSRPCAction\ execute:\](?:_block_invoke(?:_?\d+)?)? Invalid\ command:\ (?s:.*?)$
   anchor: -[TSRPCAction execute:]
-  valid_from: null
+  valid_from: 4.7.3
   valid_to: null
   flags: []
-- id: TSRPCAction.execute:#3
+- id: TSRPCAction.execute:#4
+  class: TSRPCAction
+  method: 'execute:'
+  level: ERROR
+  icon: ‼
+  macro: TSLogError
+  patterns:
+  - ‼[︎️]? (?:__\d+)?\-\[TSRPCAction\ execute:\](?:_block_invoke(?:_?\d+)?)? (?s:.*?)\ raised\ (?s:.*?):\ (?s:.*?)$
+  anchor: -[TSRPCAction execute:]
+  valid_from: 4.7.3
+  valid_to: null
+  flags: []
+- id: TSRPCAction.execute:#5
   class: TSRPCAction
   method: 'execute:'
   level: WARN
@@ -4506,7 +4824,7 @@ entries:
   - ⚠[︎️]?(?:__\d+)?\-\[TSRPCAction\ execute:\](?:_block_invoke(?:_?\d+)?)?\ Unknown\ action:\ (?s:.*?)$
   anchor: -[TSRPCAction execute:]
   valid_from: null
-  valid_to: null
+  valid_to: 4.7.2
   flags: []
 - id: TSRPCAction.removeGeofence#1
   class: TSRPCAction
@@ -4530,6 +4848,18 @@ entries:
   icon: ‼
   macro: TSLogError
   patterns:
+  - ‼[︎️]? (?:__\d+)?\-\[TSRPCAction\ removeGeofences\](?:_block_invoke(?:_?\d+)?)? RPC\ Error:\ expected\ an\ identifier\ but\ received\ (?s:.*?):\ (?s:.*?)$
+  anchor: 'RPC Error: expected an identifier but received '
+  valid_from: 4.7.3
+  valid_to: null
+  flags: []
+- id: TSRPCAction.removeGeofences#2
+  class: TSRPCAction
+  method: removeGeofences
+  level: ERROR
+  icon: ‼
+  macro: TSLogError
+  patterns:
   - ‼[︎️]? (?:__\d+)?\-\[TSRPCAction\ removeGeofences\](?:_block_invoke(?:_?\d+)?)? (?s:.*?)$
   - ❌[︎️]? (?:__\d+)?\-\[TSRPCAction\ removeGeofences\](?:_block_invoke(?:_?\d+)?)? (?s:.*?)$
   - ‼[︎️]?(?:__\d+)?\-\[TSRPCAction\ removeGeofences\](?:_block_invoke(?:_?\d+)?)?\ (?s:.*?)$
@@ -4539,6 +4869,18 @@ entries:
   flags:
   - passthrough
 - id: TSRPCAction.setOdometer#1
+  class: TSRPCAction
+  method: setOdometer
+  level: ERROR
+  icon: ‼
+  macro: TSLogError
+  patterns:
+  - ‼[︎️]? (?:__\d+)?\-\[TSRPCAction\ setOdometer\](?:_block_invoke(?:_?\d+)?)? RPC\ Error:\ expected\ a\ number\ but\ received\ (?s:.*?):\ (?s:.*?)$
+  anchor: 'RPC Error: expected a number but received '
+  valid_from: 4.7.3
+  valid_to: null
+  flags: []
+- id: TSRPCAction.setOdometer#2
   class: TSRPCAction
   method: setOdometer
   level: DEBUG
@@ -4551,7 +4893,7 @@ entries:
   valid_from: null
   valid_to: null
   flags: []
-- id: TSRPCAction.setOdometer#2
+- id: TSRPCAction.setOdometer#3
   class: TSRPCAction
   method: setOdometer
   level: DEBUG
@@ -4845,6 +5187,18 @@ entries:
   valid_from: null
   valid_to: null
   flags: []
+- id: TSScheduler.stopMonitoringSignificantLocationChanges#2
+  class: TSScheduler
+  method: stopMonitoringSignificantLocationChanges
+  level: DEBUG
+  icon: 🔵
+  macro: TSLogDebug
+  patterns:
+  - 🔵[︎️]? (?:__\d+)?\-\[TSScheduler\ stopMonitoringSignificantLocationChanges\](?:_block_invoke(?:_?\d+)?)? 📍📅\ Not\ started\ by\ this\ process;\ stopping\ the\ one\ an\ SDK\ process\ left\ registered$
+  anchor: 📍📅 Not started by this process; stopping the one an SDK process left registered
+  valid_from: 4.7.2
+  valid_to: null
+  flags: []
 - id: TSScheduler.stopMonitoringVisits#1
   class: TSScheduler
   method: stopMonitoringVisits
@@ -4897,6 +5251,57 @@ entries:
   - ✅[︎️]?(?:__\d+)?\-\[TSSingleLocationRequest\ trySatisfyWithLocation:now:\](?:_block_invoke(?:_?\d+)?)?\ 📍🔎\ meets\ accuracy\ \&\ staleness:\ return\ early:\ (?s:.*?)$
   anchor: -[TSSingleLocationRequest trySatisfyWithLocation:now:]
   valid_from: null
+  valid_to: null
+  flags: []
+- id: TSStationarySentinel.maybeExpire#1
+  class: TSStationarySentinel
+  method: maybeExpire
+  level: INFO
+  icon: 🟢
+  macro: TSLogOn
+  patterns:
+  - 🟢[︎️]? (?:__\d+)?\-\[TSStationarySentinel\ maybeExpire\](?:_block_invoke(?:_?\d+)?)? ⏸️\ \[sentinel\]\ stationary\ -?[\d.]+\ s\ >=\ window\ -?[\d.]+\ s\ —\ pausing\ location\ updates$
+  anchor: -[TSStationarySentinel maybeExpire]
+  valid_from: 4.5.0
+  valid_to: null
+  flags: []
+- id: TSStationarySentinel.observeWhileSettled:at:#1
+  class: TSStationarySentinel
+  method: 'observeWhileSettled:at:'
+  level: INFO
+  icon: 🔵
+  macro: TSLogInfo
+  patterns:
+  - 🔵[︎️]? (?:__\d+)?\-\[TSStationarySentinel\ observeWhileSettled:at:\](?:_block_invoke(?:_?\d+)?)? 🚶\ \[sentinel\]\ movement:\ -?[\d.]+\ m\ from\ anchor\ \(acy\ -?[\d.]+\ m,\ threshold\ -?[\d.]+\ m\)\
+    —\ clock\ reset\ after\ -?[\d.]+\ s$
+  anchor: -[TSStationarySentinel observeWhileSettled:at:]
+  valid_from: 4.5.0
+  valid_to: null
+  flags: []
+- id: TSStationarySentinel.observeWhileSettling:at:#1
+  class: TSStationarySentinel
+  method: 'observeWhileSettling:at:'
+  level: DEBUG
+  icon: 🔵
+  macro: TSLogDebug
+  patterns:
+  - 🔵[︎️]? (?:__\d+)?\-\[TSStationarySentinel\ observeWhileSettling:at:\](?:_block_invoke(?:_?\d+)?)? \[sentinel\]\ not\ settled:\ spread\ -?[\d.]+\ m\ >\ threshold\ -?[\d.]+\ m\ \(median\ acy\ -?[\d.]+\
+    m,\ -?\d+\ samples\)$
+  anchor: -[TSStationarySentinel observeWhileSettling:at:]
+  valid_from: 4.5.0
+  valid_to: null
+  flags: []
+- id: TSStationarySentinel.observeWhileSettling:at:#2
+  class: TSStationarySentinel
+  method: 'observeWhileSettling:at:'
+  level: INFO
+  icon: 🔵
+  macro: TSLogInfo
+  patterns:
+  - 🔵[︎️]? (?:__\d+)?\-\[TSStationarySentinel\ observeWhileSettling:at:\](?:_block_invoke(?:_?\d+)?)? ⚓️\ \[sentinel\]\ settled:\ threshold\ -?[\d.]+\ m\ \(median\ acy\ -?[\d.]+\ m\),\ -?\d+/-?\d+\ samples\
+    kept,\ window\ -?[\d.]+\ s$
+  anchor: -[TSStationarySentinel observeWhileSettling:at:]
+  valid_from: 4.5.0
   valid_to: null
   flags: []
 - id: TSStreamLocationRequest.cancel#1
@@ -5049,19 +5454,6 @@ entries:
 - id: TSTrackingService.changePace:#5
   class: TSTrackingService
   method: 'changePace:'
-  level: INFO
-  icon: 🟢
-  macro: TSLogOn
-  patterns:
-  - 🟢[︎️]? (?:__\d+)?\-\[TSTrackingService\ changePace:\](?:_block_invoke(?:_?\d+)?)? isMoving:\ -?\d+$
-  - 🟢[︎️]?(?:__\d+)?\-\[TSTrackingService\ changePace:\](?:_block_invoke(?:_?\d+)?)?\ isMoving:\ -?\d+$
-  anchor: -[TSTrackingService changePace:]
-  valid_from: null
-  valid_to: null
-  flags: []
-- id: TSTrackingService.changePace:#6
-  class: TSTrackingService
-  method: 'changePace:'
   level: WARN
   icon: ⚠
   macro: TSLogWarn
@@ -5071,6 +5463,19 @@ entries:
   anchor: 'TODO Failed to fetch motionchange location: '
   valid_from: null
   valid_to: 4.4.1
+  flags: []
+- id: TSTrackingService.changePace:#6
+  class: TSTrackingService
+  method: 'changePace:'
+  level: INFO
+  icon: 🟢
+  macro: TSLogOn
+  patterns:
+  - 🟢[︎️]? (?:__\d+)?\-\[TSTrackingService\ changePace:\](?:_block_invoke(?:_?\d+)?)? isMoving:\ -?\d+$
+  - 🟢[︎️]?(?:__\d+)?\-\[TSTrackingService\ changePace:\](?:_block_invoke(?:_?\d+)?)?\ isMoving:\ -?\d+$
+  anchor: -[TSTrackingService changePace:]
+  valid_from: null
+  valid_to: null
   flags: []
 - id: TSTrackingService.changePace:#7
   class: TSTrackingService
@@ -5091,13 +5496,28 @@ entries:
   icon: 🔵
   macro: TSLogInfo
   patterns:
+  - 🔵[︎️]? (?:__\d+)?\-\[TSTrackingService\ changePace:\](?:_block_invoke(?:_?\d+)?)? \[changePace\]\ motionchange\ request\ cancelled\ with\ no\ successor;\ latch\ cleared\.$
+  anchor: '[changePace] motionchange request cancelled with no successor; latch cleared.'
+  valid_from: 4.5.2
+  valid_to: null
+  flags:
+  - intermittent
+  absent_in:
+  - 4.6.0
+- id: TSTrackingService.changePace:#9
+  class: TSTrackingService
+  method: 'changePace:'
+  level: INFO
+  icon: 🔵
+  macro: TSLogInfo
+  patterns:
   - 🔵[︎️]? (?:__\d+)?\-\[TSTrackingService\ changePace:\](?:_block_invoke(?:_?\d+)?)? \[changePace\]\ motionchange\ request\ cancelled;\ no\-op\.$
   - ℹ[︎️]?(?:__\d+)?\-\[TSTrackingService\ changePace:\](?:_block_invoke(?:_?\d+)?)?\ \[changePace\]\ motionchange\ request\ cancelled;\ no\-op\.$
   anchor: '[changePace] motionchange request cancelled; no-op.'
   valid_from: null
   valid_to: null
   flags: []
-- id: TSTrackingService.changePace:#9
+- id: TSTrackingService.changePace:#10
   class: TSTrackingService
   method: 'changePace:'
   level: INFO
@@ -5109,7 +5529,7 @@ entries:
   valid_from: 4.4.2
   valid_to: null
   flags: []
-- id: TSTrackingService.changePace:#10
+- id: TSTrackingService.changePace:#11
   class: TSTrackingService
   method: 'changePace:'
   level: WARN
@@ -5189,6 +5609,18 @@ entries:
 - id: TSTrackingService.locationManager:didExitRegion:#1
   class: TSTrackingService
   method: 'locationManager:didExitRegion:'
+  level: WARN
+  icon: ⚠
+  macro: TSLogWarn
+  patterns:
+  - ⚠[︎️]? (?:__\d+)?\-\[TSTrackingService\ locationManager:didExitRegion:\](?:_block_invoke(?:_?\d+)?)? Ignored:\ the\ stored\ config\ could\ not\ be\ decrypted\ and\ the\ app\ has\ not\ called\ ready\(\)$
+  anchor: 'Ignored: the stored config could not be decrypted and the app has not called ready()'
+  valid_from: 4.8.0
+  valid_to: null
+  flags: []
+- id: TSTrackingService.locationManager:didExitRegion:#2
+  class: TSTrackingService
+  method: 'locationManager:didExitRegion:'
   level: INFO
   icon: 🔵
   macro: TSLogNotice
@@ -5199,7 +5631,7 @@ entries:
   valid_from: null
   valid_to: null
   flags: []
-- id: TSTrackingService.locationManager:didExitRegion:#2
+- id: TSTrackingService.locationManager:didExitRegion:#3
   class: TSTrackingService
   method: 'locationManager:didExitRegion:'
   level: INFO
@@ -5424,6 +5856,18 @@ entries:
 - id: TSTrackingService.onAppTerminate#2
   class: TSTrackingService
   method: onAppTerminate
+  level: WARN
+  icon: ⚠
+  macro: TSLogWarn
+  patterns:
+  - ⚠[︎️]? (?:__\d+)?\-\[TSTrackingService\ onAppTerminate\](?:_block_invoke(?:_?\d+)?)? Nothing\ stopped:\ the\ stored\ config\ could\ not\ be\ decrypted\ and\ the\ app\ has\ not\ called\ ready\(\)$
+  anchor: 'Nothing stopped: the stored config could not be decrypted and the app has not called ready()'
+  valid_from: 4.8.0
+  valid_to: null
+  flags: []
+- id: TSTrackingService.onAppTerminate#3
+  class: TSTrackingService
+  method: onAppTerminate
   level: INFO
   icon: 🔵
   macro: TSLogNotice
@@ -5569,13 +6013,25 @@ entries:
   icon: 🔵
   macro: TSLogInfo
   patterns:
+  - 🔵[︎️]? (?:__\d+)?\-\[TSTrackingService\ onUpdateState:\](?:_block_invoke(?:_?\d+)?)? \[motionState\]\ Tracking\ is\ off:\ ignored$
+  anchor: '[motionState] Tracking is off: ignored'
+  valid_from: 4.7.2
+  valid_to: null
+  flags: []
+- id: TSTrackingService.onUpdateState:#2
+  class: TSTrackingService
+  method: 'onUpdateState:'
+  level: INFO
+  icon: 🔵
+  macro: TSLogInfo
+  patterns:
   - 🔵[︎️]? (?:__\d+)?\-\[TSTrackingService\ onUpdateState:\](?:_block_invoke(?:_?\d+)?)? Classifier\ suggests\ (?s:.*?)/-?\d+\ at\ speed=-?[\d.]+$
   - ℹ[︎️]?(?:__\d+)?\-\[TSTrackingService\ onUpdateState:\](?:_block_invoke(?:_?\d+)?)?\ Classifier\ suggests\ (?s:.*?)/-?\d+\ at\ speed=-?[\d.]+$
   anchor: -[TSTrackingService onUpdateState:]
   valid_from: null
   valid_to: null
   flags: []
-- id: TSTrackingService.onUpdateState:#2
+- id: TSTrackingService.onUpdateState:#3
   class: TSTrackingService
   method: 'onUpdateState:'
   level: DEBUG
@@ -5588,7 +6044,7 @@ entries:
   valid_from: null
   valid_to: null
   flags: []
-- id: TSTrackingService.onUpdateState:#3
+- id: TSTrackingService.onUpdateState:#4
   class: TSTrackingService
   method: 'onUpdateState:'
   level: INFO
@@ -5600,7 +6056,7 @@ entries:
   valid_from: 4.4.2
   valid_to: null
   flags: []
-- id: TSTrackingService.onUpdateState:#4
+- id: TSTrackingService.onUpdateState:#5
   class: TSTrackingService
   method: 'onUpdateState:'
   level: INFO
@@ -5613,7 +6069,7 @@ entries:
   valid_from: null
   valid_to: null
   flags: []
-- id: TSTrackingService.onUpdateState:#5
+- id: TSTrackingService.onUpdateState:#6
   class: TSTrackingService
   method: 'onUpdateState:'
   level: INFO
@@ -5702,6 +6158,18 @@ entries:
   valid_to: null
   flags: []
 - id: TSTrackingService.start:#4
+  class: TSTrackingService
+  method: 'start:'
+  level: WARN
+  icon: ⚠
+  macro: TSLogWarn
+  patterns:
+  - ⚠[︎️]? (?:__\d+)?\-\[TSTrackingService\ start:\](?:_block_invoke(?:_?\d+)?)? Not\ started:\ the\ stored\ config\ could\ not\ be\ decrypted\ and\ the\ app\ has\ not\ called\ ready\(\)$
+  anchor: 'Not started: the stored config could not be decrypted and the app has not called ready()'
+  valid_from: 4.8.0
+  valid_to: null
+  flags: []
+- id: TSTrackingService.start:#5
   class: TSTrackingService
   method: 'start:'
   level: WARN
@@ -5909,6 +6377,18 @@ entries:
   valid_from: null
   valid_to: null
   flags: []
+- id: TSTrackingService.stopMonitoringInheritedStationaryRegions:#1
+  class: TSTrackingService
+  method: 'stopMonitoringInheritedStationaryRegions:'
+  level: INFO
+  icon: 🔴
+  macro: TSLogOff
+  patterns:
+  - 🔴[︎️]? (?:__\d+)?\-\[TSTrackingService\ stopMonitoringInheritedStationaryRegions:\](?:_block_invoke(?:_?\d+)?)? Stop\ monitoring\ leftover\ stationary\ region$
+  anchor: -[TSTrackingService stopMonitoringInheritedStationaryRegions:]
+  valid_from: 4.7.2
+  valid_to: null
+  flags: []
 - id: TSTrackingService.stopMonitoringSignificantLocationChanges#1
   class: TSTrackingService
   method: stopMonitoringSignificantLocationChanges
@@ -5920,6 +6400,18 @@ entries:
   - 🛑[︎️]?(?:__\d+)?\-\[TSTrackingService\ stopMonitoringSignificantLocationChanges\](?:_block_invoke(?:_?\d+)?)?\ $
   anchor: -[TSTrackingService stopMonitoringSignificantLocationChanges]
   valid_from: null
+  valid_to: null
+  flags: []
+- id: TSTrackingService.stopMonitoringSignificantLocationChanges#2
+  class: TSTrackingService
+  method: stopMonitoringSignificantLocationChanges
+  level: DEBUG
+  icon: 🔵
+  macro: TSLogDebug
+  patterns:
+  - 🔵[︎️]? (?:__\d+)?\-\[TSTrackingService\ stopMonitoringSignificantLocationChanges\](?:_block_invoke(?:_?\d+)?)? Not\ started\ by\ this\ process;\ stopping\ the\ one\ an\ SDK\ process\ left\ registered$
+  anchor: Not started by this process; stopping the one an SDK process left registered
+  valid_from: 4.7.2
   valid_to: null
   flags: []
 - id: TSTrackingService.stopUpdatingLocation#1

@@ -23,7 +23,14 @@ meta:
     4.4.1: a42e68f
     4.4.2: 3461a0c
     4.5.0: f2fcff3
-    HEAD: de89883
+    4.5.1: 4d2dd63
+    4.6.0: 50af60e
+    4.6.1: 08bd681
+    4.6.2: f10bf62
+    4.6.3: 003faca
+    4.6.4: ab52110
+    4.7.0: '8228360'
+    HEAD: 26875b3
   ref_versions:
     4.0.15: 4.0.15
     4.0.18: 4.0.18
@@ -47,7 +54,14 @@ meta:
     4.4.1: 4.4.1
     4.4.2: 4.4.2
     4.5.0: 4.5.0
-    HEAD: 4.5.0
+    4.5.1: 4.5.1
+    4.6.0: 4.6.0
+    4.6.1: 4.6.1
+    4.6.2: 4.6.2
+    4.6.3: 4.6.3
+    4.6.4: 4.6.4
+    4.7.0: 4.7.0
+    HEAD: 4.7.0
 entries:
 - id: AbstractGroupEditor.buildNestedFromJson#1
   class: AbstractGroupEditor
@@ -58,6 +72,63 @@ entries:
   - \[AbstractGroupEditor\.buildNestedFromJson\]\ No\ nested\ group\ '(?s:.*?)'\ in\ FieldIndex;\ leaving\ raw\ JSONObject
   anchor: '[AbstractGroupEditor.buildNestedFromJson] No nested group '''
   valid_from: null
+  valid_to: null
+  flags: []
+- id: AbstractService.handleForegroundServiceGeofencingEvent#4
+  class: AbstractService
+  method: handleForegroundServiceGeofencingEvent
+  level: INFO
+  icon: ''
+  patterns:
+  - '\ Error:\ '
+  anchor: ' Error: '
+  valid_from: 4.3.0
+  valid_to: null
+  flags: []
+- id: AbstractService.handleForegroundServiceGeofencingEvent#3
+  class: AbstractService
+  method: handleForegroundServiceGeofencingEvent
+  level: INFO
+  icon: ℹ
+  patterns:
+  - '\n\s*ℹ[\s︎️]*👍\ Foreground\-service\ launched\ with\ '
+  anchor: '👍 Foreground-service launched with '
+  valid_from: 4.0.18
+  valid_to: null
+  flags: []
+- id: AbstractService.stopMonitoringForegroundServiceGeofence#1
+  class: AbstractService
+  method: stopMonitoringForegroundServiceGeofence
+  level: WARN
+  icon: ⚠
+  patterns:
+  - \n\s*⚠[\s︎️]*GeofencingClient\ is\ null
+  anchor: GeofencingClient is null
+  valid_from: null
+  valid_to: null
+  flags: []
+- id: AbstractService.stop#1
+  class: AbstractService
+  method: stop
+  level: DEBUG
+  icon: 🟢
+  patterns:
+  - \n\s*🟢[\s︎️]*STOP\ \[(?s:.*?)\ startId:\ (?s:.*?),\ eventCount:\ (?s:.*?)\]
+  - \n\s*🎾[\s︎️]*STOP\ \[(?s:.*?)\ startId:\ (?s:.*?),\ eventCount:\ (?s:.*?)\]
+  anchor: ', eventCount: '
+  valid_from: null
+  valid_to: null
+  flags: []
+- id: AbstractService.requestStopInProcess#1
+  class: AbstractService
+  method: requestStopInProcess
+  level: DEBUG
+  icon: 🟢
+  patterns:
+  - \n\s*🟢[\s︎️]*STOP\ \[(?s:.*?)\ in\-process,\ eventCount:\ (?s:.*?)\]
+  - \n\s*🎾[\s︎️]*STOP\ \[(?s:.*?)\ in\-process,\ eventCount:\ (?s:.*?)\]
+  anchor: ' in-process, eventCount: '
+  valid_from: 4.4.1
   valid_to: null
   flags: []
 - id: AbstractService.finish#1
@@ -73,9 +144,9 @@ entries:
   valid_from: null
   valid_to: null
   flags: []
-- id: AbstractService.stopSelfDelayed#1
+- id: AbstractService.stopSelfOrdered#1
   class: AbstractService
-  method: stopSelfDelayed
+  method: stopSelfOrdered
   level: DEBUG
   icon: ⚙
   patterns:
@@ -108,6 +179,17 @@ entries:
   valid_from: null
   valid_to: null
   flags: []
+- id: AbstractService.onFailure#1
+  class: AbstractService
+  method: onFailure
+  level: INFO
+  icon: ⚠
+  patterns:
+  - \n\s*⚠[\s︎️]*Failed\ to\ fetch\ lastLocation\ to\ create\ (?s:.*?)::FOREGROUND_SERVICE_GEOFENCE
+  anchor: 'Failed to fetch lastLocation to create '
+  valid_from: null
+  valid_to: 4.2.2
+  flags: []
 - id: AbstractService.retireDeferredLaunchesForRequest#1
   class: AbstractService
   method: retireDeferredLaunchesForRequest
@@ -119,16 +201,22 @@ entries:
   valid_from: 4.4.1
   valid_to: null
   flags: []
-- id: AbstractService.onFailure#1
+- id: AbstractService.doStartForeground#1
   class: AbstractService
-  method: onFailure
+  method: doStartForeground
   level: INFO
-  icon: ⚠
+  icon: ''
   patterns:
-  - \n\s*⚠[\s︎️]*Failed\ to\ fetch\ lastLocation\ to\ create\ (?s:.*?)::FOREGROUND_SERVICE_GEOFENCE
-  anchor: 'Failed to fetch lastLocation to create '
+  - '\n╔═+\n║ \[AbstractService\]\ ✅\ startForeground\ ok\n╠═+\
+
+    ╟─\ ⏱️\ dt\ since\ Context\.startService:\ (?s:.*?)ms\
+
+    ╟─\ ⏱️\ dt\ since\ Service\.onCreate:\ (?s:.*?)ms\
+
+    ╚═+'
+  anchor: '[AbstractService] ✅ startForeground ok'
   valid_from: null
-  valid_to: 4.2.2
+  valid_to: 4.0.15
   flags: []
 - id: AbstractService.launchQueuedServices#3
   class: AbstractService
@@ -162,23 +250,6 @@ entries:
   anchor: 'Drain attempt failed <DROPPED>: '
   valid_from: 4.3.0
   valid_to: null
-  flags: []
-- id: AbstractService.doStartForeground#1
-  class: AbstractService
-  method: doStartForeground
-  level: INFO
-  icon: ''
-  patterns:
-  - '\n╔═+\n║ \[AbstractService\]\ ✅\ startForeground\ ok\n╠═+\
-
-    ╟─\ ⏱️\ dt\ since\ Context\.startService:\ (?s:.*?)ms\
-
-    ╟─\ ⏱️\ dt\ since\ Service\.onCreate:\ (?s:.*?)ms\
-
-    ╚═+'
-  anchor: '[AbstractService] ✅ startForeground ok'
-  valid_from: null
-  valid_to: 4.0.15
   flags: []
 - id: AbstractService.retireDeliveredLaunch#1
   class: AbstractService
@@ -346,15 +417,15 @@ entries:
   valid_from: 4.3.0
   valid_to: null
   flags: []
-- id: AbstractService.doStartForeground#3
+- id: AbstractService.armRecoveryGeofence#2
   class: AbstractService
-  method: doStartForeground
+  method: armRecoveryGeofence
   level: WARN
   icon: ⚠
   patterns:
-  - \n\s*⚠[\s︎️]*Cannot\ promote\ (?s:.*?):\ FGS\ permissions\ not\ declared\ in\ the\ merged\ manifest\ \(running\ unpromoted\)
-  anchor: ': FGS permissions not declared in the merged manifest (running unpromoted)'
-  valid_from: 4.3.0
+  - '\n\s*⚠[\s︎️]*Recovery\ geofence\ armed\ without\ its\ window\ stamp:\ '
+  anchor: 'Recovery geofence armed without its window stamp: '
+  valid_from: 4.6.2
   valid_to: null
   flags: []
 - id: AbstractService.doStartForeground#2
@@ -369,6 +440,17 @@ entries:
   valid_to: 4.4.1
   flags:
   - builder-catchall
+- id: AbstractService.doStartForeground#3
+  class: AbstractService
+  method: doStartForeground
+  level: WARN
+  icon: ⚠
+  patterns:
+  - \n\s*⚠[\s︎️]*Cannot\ promote\ (?s:.*?):\ FGS\ permissions\ not\ declared\ in\ the\ merged\ manifest\ \(running\ unpromoted\)
+  anchor: ': FGS permissions not declared in the merged manifest (running unpromoted)'
+  valid_from: 4.3.0
+  valid_to: null
+  flags: []
 - id: AbstractService.doStartForeground#4
   class: AbstractService
   method: doStartForeground
@@ -434,63 +516,6 @@ entries:
   - \n\s*🎾[\s︎️]*(?s:.*?)\ \[(?s:.*?)\ \ startId:\ (?s:.*?),\ eventCount:\ (?s:.*?)\]
   anchor: ', eventCount: '
   valid_from: null
-  valid_to: null
-  flags: []
-- id: AbstractService.handleForegroundServiceGeofencingEvent#4
-  class: AbstractService
-  method: handleForegroundServiceGeofencingEvent
-  level: INFO
-  icon: ''
-  patterns:
-  - '\ Error:\ '
-  anchor: ' Error: '
-  valid_from: 4.3.0
-  valid_to: null
-  flags: []
-- id: AbstractService.handleForegroundServiceGeofencingEvent#3
-  class: AbstractService
-  method: handleForegroundServiceGeofencingEvent
-  level: INFO
-  icon: ℹ
-  patterns:
-  - '\n\s*ℹ[\s︎️]*👍\ Foreground\-service\ launched\ with\ '
-  anchor: '👍 Foreground-service launched with '
-  valid_from: 4.0.18
-  valid_to: null
-  flags: []
-- id: AbstractService.stopMonitoringForegroundServiceGeofence#1
-  class: AbstractService
-  method: stopMonitoringForegroundServiceGeofence
-  level: WARN
-  icon: ⚠
-  patterns:
-  - \n\s*⚠[\s︎️]*GeofencingClient\ is\ null
-  anchor: GeofencingClient is null
-  valid_from: null
-  valid_to: null
-  flags: []
-- id: AbstractService.stop#1
-  class: AbstractService
-  method: stop
-  level: DEBUG
-  icon: 🟢
-  patterns:
-  - \n\s*🟢[\s︎️]*STOP\ \[(?s:.*?)\ startId:\ (?s:.*?),\ eventCount:\ (?s:.*?)\]
-  - \n\s*🎾[\s︎️]*STOP\ \[(?s:.*?)\ startId:\ (?s:.*?),\ eventCount:\ (?s:.*?)\]
-  anchor: ', eventCount: '
-  valid_from: null
-  valid_to: null
-  flags: []
-- id: AbstractService.requestStopInProcess#1
-  class: AbstractService
-  method: requestStopInProcess
-  level: DEBUG
-  icon: 🟢
-  patterns:
-  - \n\s*🟢[\s︎️]*STOP\ \[(?s:.*?)\ in\-process,\ eventCount:\ (?s:.*?)\]
-  - \n\s*🎾[\s︎️]*STOP\ \[(?s:.*?)\ in\-process,\ eventCount:\ (?s:.*?)\]
-  anchor: ' in-process, eventCount: '
-  valid_from: 4.4.1
   valid_to: null
   flags: []
 - id: AccuracyTranslator.translateIfNeeded#1
@@ -698,6 +723,28 @@ entries:
   valid_to: null
   flags:
   - builder-catchall
+- id: BackgroundGeolocation.startSchedule#1
+  class: BackgroundGeolocation
+  method: startSchedule
+  level: WARN
+  icon: ⚠
+  patterns:
+  - \n\s*⚠[\s︎️]*Cannot\ startSchedule;\ schedule\ is\ null
+  anchor: Cannot startSchedule; schedule is null
+  valid_from: null
+  valid_to: null
+  flags: []
+- id: BackgroundGeolocation.onGranted#2
+  class: BackgroundGeolocation
+  method: onGranted
+  level: WARN
+  icon: ⚠
+  patterns:
+  - \n\s*⚠[\s︎️]*Already\ started\ geofences\.\ \ Ignored
+  anchor: Already started geofences.  Ignored
+  valid_from: null
+  valid_to: null
+  flags: []
 - id: BackgroundGeolocation.run#1
   class: BackgroundGeolocation
   method: run
@@ -820,6 +867,17 @@ entries:
   valid_from: null
   valid_to: null
   flags: []
+- id: BackgroundGeolocation.init#2
+  class: BackgroundGeolocation
+  method: init
+  level: INFO
+  icon: 🔵
+  patterns:
+  - \n\s*🔵[\s︎️]*Deferring\ re\-hydration\ to\ start\-on\-boot\ \(reboot\ detected\)
+  anchor: Deferring re-hydration to start-on-boot (reboot detected)
+  valid_from: 4.6.0
+  valid_to: null
+  flags: []
 - id: BackgroundGeolocation.onDenied#1
   class: BackgroundGeolocation
   method: onDenied
@@ -908,28 +966,6 @@ entries:
   - \n\s*🔵[\s︎️]*startOnBoot\ →\ TrackingService
   anchor: startOnBoot → TrackingService
   valid_from: 4.4.1
-  valid_to: null
-  flags: []
-- id: BackgroundGeolocation.startSchedule#1
-  class: BackgroundGeolocation
-  method: startSchedule
-  level: WARN
-  icon: ⚠
-  patterns:
-  - \n\s*⚠[\s︎️]*Cannot\ startSchedule;\ schedule\ is\ null
-  anchor: Cannot startSchedule; schedule is null
-  valid_from: null
-  valid_to: null
-  flags: []
-- id: BackgroundGeolocation.onGranted#2
-  class: BackgroundGeolocation
-  method: onGranted
-  level: WARN
-  icon: ⚠
-  patterns:
-  - \n\s*⚠[\s︎️]*Already\ started\ geofences\.\ \ Ignored
-  anchor: Already started geofences.  Ignored
-  valid_from: null
   valid_to: null
   flags: []
 - id: BackgroundTaskManager.onStartJob#1
@@ -2535,6 +2571,28 @@ entries:
   valid_from: null
   valid_to: null
   flags: []
+- id: GeofenceDAO.resetAllEntryStates#1
+  class: GeofenceDAO
+  method: resetAllEntryStates
+  level: DEBUG
+  icon: ''
+  patterns:
+  - Reset\ geofence\ state\ of\ (?s:.*?)\ geofence\(s\)\ \(entry_state=0\)
+  anchor: ' geofence(s) (entry_state=0)'
+  valid_from: 4.6.2
+  valid_to: null
+  flags: []
+- id: GeofenceDAO.resetAllEntryStates#2
+  class: GeofenceDAO
+  method: resetAllEntryStates
+  level: ERROR
+  icon: ‼
+  patterns:
+  - '\n\s*‼[\s︎️]*SQLITE\ ERROR\ resetting\ geofence\ states:\ '
+  anchor: 'SQLITE ERROR resetting geofence states: '
+  valid_from: 4.6.2
+  valid_to: null
+  flags: []
 - id: GeofenceDAO.warnMissingStateColumn#1
   class: GeofenceDAO
   method: warnMissingStateColumn
@@ -2660,6 +2718,17 @@ entries:
   valid_to: null
   flags:
   - builder-catchall
+- id: GeofenceManagerStationaryExitStrategy.handleExit#9
+  class: GeofenceManagerStationaryExitStrategy
+  method: handleExit
+  level: INFO
+  icon: ℹ
+  patterns:
+  - \n\s*ℹ[\s︎️]*Stationary\ geofence\ EXIT\ denied:\ motion\ activity\ (?s:.*?)\ not\ in\ triggerActivities\ \((?s:.*?)\);\ re\-anchoring\ stationary\ region
+  anchor: 'Stationary geofence EXIT denied: motion activity '
+  valid_from: 4.6.2
+  valid_to: null
+  flags: []
 - id: GeofenceManagerStationaryExitStrategy.handleExit#5
   class: GeofenceManagerStationaryExitStrategy
   method: handleExit
@@ -2696,6 +2765,27 @@ entries:
   valid_from: 4.3.0
   valid_to: null
   flags: []
+- id: GeofenceManagerStationaryExitStrategy.handleExit#8
+  class: GeofenceManagerStationaryExitStrategy
+  method: handleExit
+  level: WARN
+  icon: ''
+  patterns:
+  - '\n╔═+\n║ Ignoring\ stationary\ geofence\ EXIT\ \(poor\ accuracy\ \&\ still\ possibly\ inside\)\n╠═+\
+
+    ╟─\ distance=(?s:.*?)m,\ accuracy=(?s:.*?)m,\ radius=(?s:.*?)m\
+
+    ╟─\ minPossibleDistance=(?s:.*?)m\
+
+    ╟─\ 📍[\s︎️]*Stationary=(?s:.*?)\
+
+    ╟─\ 📍[\s︎️]*Trigger=(?s:.*?)\
+
+    ╚═+'
+  anchor: Ignoring stationary geofence EXIT (poor accuracy & still possibly inside)
+  valid_from: 4.6.2
+  valid_to: null
+  flags: []
 - id: GeofenceManagerStationaryExitStrategy.handleExit#3
   class: GeofenceManagerStationaryExitStrategy
   method: handleExit
@@ -2715,7 +2805,7 @@ entries:
     ╚═+'
   anchor: Ignoring stationary geofence EXIT (
   valid_from: 4.3.0
-  valid_to: null
+  valid_to: 4.6.1
   flags: []
 - id: GeofenceWorker.handleGeofencingEvent#3
   class: GeofenceWorker
@@ -3824,6 +3914,17 @@ entries:
   valid_from: null
   valid_to: null
   flags: []
+- id: HttpService.onCancel#4
+  class: HttpService
+  method: onCancel
+  level: WARN
+  icon: ⚠
+  patterns:
+  - \n\s*⚠[\s︎️]*HTTP\ redirect\ not\ permitted:\ (?s:.*?)\ (?s:.*?)\ \((?s:.*?)\)
+  anchor: 'HTTP redirect not permitted: '
+  valid_from: 4.7.0
+  valid_to: null
+  flags: []
 - id: HttpService.onCancel#3
   class: HttpService
   method: onCancel
@@ -3986,10 +4087,43 @@ entries:
   level: WARN
   icon: ⚠
   patterns:
+  - '\n\s*⚠[\s︎️]*Failed\ to\ register\ activity\ lifecycle\ callbacks:\ '
+  anchor: 'Failed to register activity lifecycle callbacks: '
+  valid_from: 4.6.0
+  valid_to: null
+  flags: []
+- id: LifecycleManager.attachWindowFocusListener#1
+  class: LifecycleManager
+  method: attachWindowFocusListener
+  level: WARN
+  icon: ⚠
+  patterns:
   - '\n\s*⚠[\s︎️]*Failed\ to\ attach\ window\ focus\ listener:\ '
   anchor: 'Failed to attach window focus listener: '
   valid_from: null
   valid_to: null
+  flags: []
+- id: LifecycleManager.onTrackedActivityRecreating#1
+  class: LifecycleManager
+  method: onTrackedActivityRecreating
+  level: DEBUG
+  icon: ☯
+  patterns:
+  - '☯️\ \ Activity\ recreating\ \(configuration\ change\),\ not\ terminating:\ '
+  anchor: '☯️  Activity recreating (configuration change), not terminating: '
+  valid_from: 4.6.0
+  valid_to: null
+  flags: []
+- id: LifecycleManager.handleOnStop#1
+  class: LifecycleManager
+  method: handleOnStop
+  level: DEBUG
+  icon: ☯
+  patterns:
+  - ☯️\ \ onStop
+  anchor: ☯️  onStop
+  valid_from: null
+  valid_to: 4.0.18
   flags: []
 - id: LifecycleManager.handleOnCreate#1
   class: LifecycleManager
@@ -4012,17 +4146,6 @@ entries:
   anchor: ☯️  onStart
   valid_from: null
   valid_to: null
-  flags: []
-- id: LifecycleManager.handleOnStop#1
-  class: LifecycleManager
-  method: handleOnStop
-  level: DEBUG
-  icon: ☯
-  patterns:
-  - ☯️\ \ onStop
-  anchor: ☯️  onStop
-  valid_from: null
-  valid_to: 4.0.18
   flags: []
 - id: LifecycleManager.handleOnStop#2
   class: LifecycleManager
@@ -4121,6 +4244,17 @@ entries:
   - '\n\s*🔵[\s︎️]*Should\ show\ backgroundPermissionRationale\?\ '
   anchor: 'Should show backgroundPermissionRationale? '
   valid_from: null
+  valid_to: null
+  flags: []
+- id: LocationAuthorization.resolveUpgradeLegWaiters#1
+  class: LocationAuthorization
+  method: resolveUpgradeLegWaiters
+  level: WARN
+  icon: ⚠
+  patterns:
+  - '\n\s*⚠[\s︎️]*Upgrade\-leg\ waiter\ callback\ threw:\ '
+  anchor: 'Upgrade-leg waiter callback threw: '
+  valid_from: 4.5.1
   valid_to: null
   flags: []
 - id: LocationAuthorization.run#2
@@ -4650,6 +4784,74 @@ entries:
   valid_to: null
   flags:
   - builder-catchall
+- id: Odometer.kalmanDebug#1
+  class: Odometer
+  method: kalmanDebug
+  level: DEBUG
+  icon: ℹ
+  patterns:
+  - \n\s*ℹ[\s︎️]*
+  anchor: ℹ
+  valid_from: 4.7.0
+  valid_to: null
+  flags:
+  - builder-catchall
+- id: Odometer.onMotionChange#1
+  class: Odometer
+  method: onMotionChange
+  level: INFO
+  icon: ℹ
+  patterns:
+  - \n\s*ℹ[\s︎️]*Filter\ state:\ odometer=[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?m\ ±[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?m,\ held=[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?m
+  anchor: 'Filter state: odometer='
+  valid_from: 4.7.0
+  valid_to: null
+  flags: []
+- id: Odometer.setLastLocation#1
+  class: Odometer
+  method: setLastLocation
+  level: DEBUG
+  icon: ℹ
+  patterns:
+  - \n\s*ℹ[\s︎️]*setOdometer's\ fix\ arrived\ after\ the\ reference\ was\ forgotten\ or\ reset;\ ignored
+  anchor: setOdometer's fix arrived after the reference was forgotten or reset; ignored
+  valid_from: 4.7.0
+  valid_to: null
+  flags: []
+- id: Odometer.setLastLocation#2
+  class: Odometer
+  method: setLastLocation
+  level: DEBUG
+  icon: ℹ
+  patterns:
+  - \n\s*ℹ[\s︎️]*setOdometer's\ fix\ arrived\ while\ tracking\ is\ off;\ ignored
+  anchor: setOdometer's fix arrived while tracking is off; ignored
+  valid_from: 4.7.0
+  valid_to: null
+  flags: []
+- id: Odometer.evaluateInternal#1
+  class: Odometer
+  method: evaluateInternal
+  level: WARN
+  icon: ⚠
+  patterns:
+  - \n\s*⚠[\s︎️]*kalmanProfile\ (?s:.*?)\ is\ not\ a\ profile;\ the\ odometer\ filters\ as\ Default
+  anchor: ' is not a profile; the odometer filters as Default'
+  valid_from: 4.7.0
+  valid_to: null
+  flags: []
+- id: Odometer.load#1
+  class: Odometer
+  method: load
+  level: WARN
+  icon: ⚠
+  patterns:
+  - \n\s*⚠[\s︎️]*
+  anchor: ⚠
+  valid_from: 4.7.0
+  valid_to: null
+  flags:
+  - builder-catchall
 - id: Odometer.persist#1
   class: Odometer
   method: persist
@@ -4727,6 +4929,17 @@ entries:
   - \n\s*ℹ[\s︎️]*Passive\ location:\ (?s:.*?),\ (?s:.*?),\ acy:\ (?s:.*?)m,\ age:\ (?s:.*?)s
   anchor: 'Passive location: '
   valid_from: 4.1.4
+  valid_to: null
+  flags: []
+- id: PermissionManager.dispatch#1
+  class: PermissionManager
+  method: dispatch
+  level: WARN
+  icon: ⚠
+  patterns:
+  - '\n\s*⚠[\s︎️]*PermissionManager:\ no\ result\ after\ (?s:.*?)s\ —\ abandoning\ request\ '
+  anchor: 'PermissionManager: no result after '
+  valid_from: 4.5.1
   valid_to: null
   flags: []
 - id: PolygonGeofencingProcessor.fireGeofenceEvent#1
@@ -4961,17 +5174,6 @@ entries:
   valid_from: null
   valid_to: null
   flags: []
-- id: RPC.onLocation#1
-  class: RPC
-  method: onLocation
-  level: DEBUG
-  icon: ''
-  patterns:
-  - \[RPC\]\ setOdometer\ success
-  anchor: '[RPC] setOdometer success'
-  valid_from: null
-  valid_to: null
-  flags: []
 - id: RPC.onError#1
   class: RPC
   method: onError
@@ -4980,6 +5182,17 @@ entries:
   patterns:
   - '\n\s*⚠[\s︎️]*\[RPC\]\ setOdometer\ ERROR:\ '
   anchor: '[RPC] setOdometer ERROR: '
+  valid_from: null
+  valid_to: 4.6.3
+  flags: []
+- id: RPC.onLocation#1
+  class: RPC
+  method: onLocation
+  level: DEBUG
+  icon: ''
+  patterns:
+  - \[RPC\]\ setOdometer\ success
+  anchor: '[RPC] setOdometer success'
   valid_from: null
   valid_to: null
   flags: []
@@ -5946,6 +6159,17 @@ entries:
   valid_from: null
   valid_to: null
   flags: []
+- id: SingleLocationRequest.finish#2
+  class: SingleLocationRequest
+  method: finish
+  level: WARN
+  icon: ⚠
+  patterns:
+  - '\n\s*⚠[\s︎️]*📍[\s︎️]*SingleLocaitonRequest\ ERROR:\ '
+  anchor: 'SingleLocaitonRequest ERROR: '
+  valid_from: null
+  valid_to: 4.5.0
+  flags: []
 - id: SingleLocationRequest.finish#4
   class: SingleLocationRequest
   method: finish
@@ -5956,6 +6180,17 @@ entries:
     location
   anchor: Android will not provide a fresh location to a backgrounded app without the FOREGROUND_SERVICE / FOREGROUND_SERVICE_LOCATION permissions — returning last known location
   valid_from: 4.3.0
+  valid_to: null
+  flags: []
+- id: SingleLocationRequest.finish#5
+  class: SingleLocationRequest
+  method: finish
+  level: WARN
+  icon: ⚠
+  patterns:
+  - \n\s*⚠[\s︎️]*📍[\s︎️]*SingleLocationRequest\ (?s:.*?)\ could\ not\ acquire\ a\ fresh\ location\ within\ timeout\ —\ returning\ cached\ last\-known\ location
+  anchor: ' could not acquire a fresh location within timeout — returning cached last-known location'
+  valid_from: 4.5.1
   valid_to: null
   flags: []
 - id: SingleLocationRequest.finish#1
@@ -5969,15 +6204,15 @@ entries:
   valid_from: null
   valid_to: null
   flags: []
-- id: SingleLocationRequest.finish#2
+- id: SingleLocationRequest.finish#6
   class: SingleLocationRequest
   method: finish
   level: WARN
   icon: ⚠
   patterns:
-  - '\n\s*⚠[\s︎️]*📍[\s︎️]*SingleLocaitonRequest\ ERROR:\ '
-  anchor: 'SingleLocaitonRequest ERROR: '
-  valid_from: null
+  - '\n\s*⚠[\s︎️]*📍[\s︎️]*SingleLocationRequest\ ERROR:\ '
+  anchor: 'SingleLocationRequest ERROR: '
+  valid_from: 4.5.1
   valid_to: null
   flags: []
 - id: SingleLocationRequest.finish#3
@@ -6561,6 +6796,17 @@ entries:
   valid_from: 4.5.0
   valid_to: null
   flags: []
+- id: StationaryExitVerifier.onProbeFix#2
+  class: StationaryExitVerifier
+  method: onProbeFix
+  level: INFO
+  icon: ℹ
+  patterns:
+  - \n\s*ℹ[\s︎️]*Stationary\ exit\-verification:\ departure\ denied\ by\ triggerActivities;\ re\-anchoring\ stationary\ region
+  anchor: 'Stationary exit-verification: departure denied by triggerActivities; re-anchoring stationary region'
+  valid_from: 4.6.2
+  valid_to: null
+  flags: []
 - id: StationaryExitVerifier.onProbeError#1
   class: StationaryExitVerifier
   method: onProbeError
@@ -6741,6 +6987,17 @@ entries:
   - \n\s*ℹ[\s︎️]*Stationary\ watchdog:\ refreshing\ stationary\-region\ registration
   anchor: 'Stationary watchdog: refreshing stationary-region registration'
   valid_from: 4.5.0
+  valid_to: null
+  flags: []
+- id: StationaryWatchdogJob.runOnce#3
+  class: StationaryWatchdogJob
+  method: runOnce
+  level: DEBUG
+  icon: ℹ
+  patterns:
+  - \n\s*ℹ[\s︎️]*Stationary\ watchdog:\ refreshing\ motion\-activity\ subscription
+  anchor: 'Stationary watchdog: refreshing motion-activity subscription'
+  valid_from: 4.6.3
   valid_to: null
   flags: []
 - id: StationaryWatchdogJob.passiveLastKnown#1
@@ -6933,6 +7190,32 @@ entries:
   valid_to: null
   flags:
   - builder-catchall
+- id: TSConfig.persist#1
+  class: TSConfig
+  method: persist
+  level: ERROR
+  icon: ‼
+  patterns:
+  - \n\s*‼[\s︎️]*Config\ not\ persisted:\ could\ not\ encrypt\ \((?s:.*?)\)
+  anchor: 'Config not persisted: could not encrypt ('
+  valid_from: 4.7.0
+  valid_to: null
+  flags: []
+- id: TSConfig.print#1
+  class: TSConfig
+  method: print
+  level: INFO
+  icon: ''
+  patterns:
+  - '\n╔═+\n║ TSLocationManager\ version:\ (?s:.*?)\ \((?s:.*?)\)\n╠═+\
+
+    ╟─\ (?s:.*?)\
+
+    ╟─\ (?s:.*?)'
+  anchor: 'TSLocationManager version: '
+  valid_from: null
+  valid_to: null
+  flags: []
 - id: TSConfig.run#1
   class: TSConfig
   method: run
@@ -6967,6 +7250,17 @@ entries:
   valid_to: null
   flags:
   - builder-catchall
+- id: TSConfig.TSConfig#1
+  class: TSConfig
+  method: TSConfig
+  level: INFO
+  icon: 🔵
+  patterns:
+  - \n\s*🔵[\s︎️]*(?s:.*?),\ persisted=
+  anchor: ', persisted='
+  valid_from: 4.5.1
+  valid_to: null
+  flags: []
 - id: TSConfig.onReceive#1
   class: TSConfig
   method: onReceive
@@ -6978,19 +7272,59 @@ entries:
   valid_from: null
   valid_to: null
   flags: []
-- id: TSConfig.print#1
+- id: TSConfig.tryRestoreFromPrefsInternal#1
   class: TSConfig
-  method: print
-  level: INFO
-  icon: ''
+  method: tryRestoreFromPrefsInternal
+  level: WARN
+  icon: ⚠
   patterns:
-  - '\n╔═+\n║ TSLocationManager\ version:\ (?s:.*?)\ \((?s:.*?)\)\n╠═+\
-
-    ╟─\ (?s:.*?)\
-
-    ╟─\ (?s:.*?)'
-  anchor: 'TSLocationManager version: '
-  valid_from: null
+  - \n\s*⚠[\s︎️]*Legacy\ config\ import\ \(v4\ \->\ v5\)\ could\ not\ read\ TSLocationManager:TSConfig:\ (?s:.*?)\ —\ booting\ with\ defaults;\ legacy\ prefs\ retained
+  anchor: 'Legacy config import (v4 -> v5) could not read TSLocationManager:TSConfig: '
+  valid_from: 4.5.1
+  valid_to: null
+  flags: []
+- id: TSConfig.tryRestoreFromPrefsInternal#2
+  class: TSConfig
+  method: tryRestoreFromPrefsInternal
+  level: WARN
+  icon: ⚠
+  patterns:
+  - \n\s*⚠[\s︎️]*Legacy\ config\ import\ \(v4\ \->\ v5\)\ aborted:\ (?s:.*?)\ —\ booting\ with\ defaults;\ legacy\ prefs\ retained
+  anchor: ' — booting with defaults; legacy prefs retained'
+  valid_from: 4.5.1
+  valid_to: null
+  flags: []
+- id: TSConfig.ignoreWhileConfigUnavailable#1
+  class: TSConfig
+  method: ignoreWhileConfigUnavailable
+  level: WARN
+  icon: ⚠
+  patterns:
+  - \n\s*⚠[\s︎️]*Ignored\ (?s:.*?):\ the\ stored\ config\ could\ not\ be\ decrypted\ and\ the\ app\ has\ not\ called\ ready\(\)
+  anchor: ': the stored config could not be decrypted and the app has not called ready()'
+  valid_from: 4.7.0
+  valid_to: null
+  flags: []
+- id: TSConfig.endConfigUnavailable#1
+  class: TSConfig
+  method: endConfigUnavailable
+  level: INFO
+  icon: 🔵
+  patterns:
+  - \n\s*🔵[\s︎️]*Stored\ config\ replaced\ by\ the\ config\ the\ app\ supplied;\ stored\ runtime\ state\ restored
+  anchor: Stored config replaced by the config the app supplied; stored runtime state restored
+  valid_from: 4.7.0
+  valid_to: null
+  flags: []
+- id: TSConfig.readLegacyV4Prefs#1
+  class: TSConfig
+  method: readLegacyV4Prefs
+  level: WARN
+  icon: ⚠
+  patterns:
+  - \n\s*⚠[\s︎️]*Legacy\ config\ import\ \(v4\ \->\ v5\):\ Builder\ JSON\ unparsable\ \((?s:.*?)\);\ importing\ state\ keys\ only
+  anchor: 'Legacy config import (v4 -> v5): Builder JSON unparsable ('
+  valid_from: 4.5.1
   valid_to: null
   flags: []
 - id: TSGeofence.setExtras#1
@@ -7631,6 +7965,30 @@ entries:
   valid_from: null
   valid_to: null
   flags: []
+- id: TSLocationManager.logSingleLocationResult#1
+  class: TSLocationManager
+  method: logSingleLocationResult
+  level: INFO
+  icon: ''
+  patterns:
+  - '\n╔═+\n║ (?s:.*?)\n╠═+\
+
+    ╟─\ 📍[\s︎️]*(?s:.*?),\ time:\ (?s:.*?)'
+  anchor: ', time: '
+  valid_from: null
+  valid_to: null
+  flags: []
+- id: TSLocationManager.onLocationError#1
+  class: TSLocationManager
+  method: onLocationError
+  level: WARN
+  icon: ⚠
+  patterns:
+  - '\n\s*⚠[\s︎️]*TSLocationManager\ received\ location\ error:\ '
+  anchor: 'TSLocationManager received location error: '
+  valid_from: null
+  valid_to: null
+  flags: []
 - id: TSLocationManager.onLocation#2
   class: TSLocationManager
   method: onLocation
@@ -7898,6 +8256,17 @@ entries:
   valid_from: null
   valid_to: null
   flags: []
+- id: TSLocationManager.dispatchLocationResult#1
+  class: TSLocationManager
+  method: dispatchLocationResult
+  level: WARN
+  icon: ⚠
+  patterns:
+  - \n\s*⚠[\s︎️]*Location\ backlog:\ (?s:.*?)\ LocationResults\ unprocessed\ —\ locations\ are\ arriving\ faster\ than\ they\ can\ be\ processed\ \(logLevel\ verbose\ at\ a\ high\ update\ rate\?\)
+  anchor: ' LocationResults unprocessed — locations are arriving faster than they can be processed (logLevel verbose at a high update rate?)'
+  valid_from: 4.6.0
+  valid_to: null
+  flags: []
 - id: TSLocationManager.onLocationResult#1
   class: TSLocationManager
   method: onLocationResult
@@ -8039,30 +8408,6 @@ entries:
   patterns:
   - \n\s*🔵[\s︎️]*Acquired\ providerchange\ position
   anchor: Acquired providerchange position
-  valid_from: null
-  valid_to: null
-  flags: []
-- id: TSLocationManager.logSingleLocationResult#1
-  class: TSLocationManager
-  method: logSingleLocationResult
-  level: INFO
-  icon: ''
-  patterns:
-  - '\n╔═+\n║ (?s:.*?)\n╠═+\
-
-    ╟─\ 📍[\s︎️]*(?s:.*?),\ time:\ (?s:.*?)'
-  anchor: ', time: '
-  valid_from: null
-  valid_to: null
-  flags: []
-- id: TSLocationManager.onLocationError#1
-  class: TSLocationManager
-  method: onLocationError
-  level: WARN
-  icon: ⚠
-  patterns:
-  - '\n\s*⚠[\s︎️]*TSLocationManager\ received\ location\ error:\ '
-  anchor: 'TSLocationManager received location error: '
   valid_from: null
   valid_to: null
   flags: []
@@ -8953,6 +9298,28 @@ entries:
   valid_to: null
   flags:
   - builder-catchall
+- id: TrackingService.beginStopTimer#1
+  class: TrackingService
+  method: beginStopTimer
+  level: DEBUG
+  icon: 🐞
+  patterns:
+  - 🐞\ Mock\ location\ detected\ with\ motion\-activity\ STILL:\ \ stopTimeout\ timer\ would\ normally\ be\ initiated\ here\ 🐞\.
+  anchor: '🐞 Mock location detected with motion-activity STILL:  stopTimeout timer would normally be initiated here 🐞.'
+  valid_from: null
+  valid_to: null
+  flags: []
+- id: TrackingService.beginStopTimer#2
+  class: TrackingService
+  method: beginStopTimer
+  level: DEBUG
+  icon: 🔵
+  patterns:
+  - \n\s*🔵[\s︎️]*Stop\-timeout\ elapsed!
+  anchor: Stop-timeout elapsed!
+  valid_from: null
+  valid_to: null
+  flags: []
 - id: TrackingService.onMotionActivityCheckEvent#2
   class: TrackingService
   method: onMotionActivityCheckEvent
@@ -8975,9 +9342,20 @@ entries:
   valid_from: null
   valid_to: null
   flags: []
-- id: TrackingService.onLocation#1
+- id: TrackingService.onFailure#3
   class: TrackingService
-  method: onLocation
+  method: onFailure
+  level: WARN
+  icon: ⚠
+  patterns:
+  - \n\s*⚠[\s︎️]*MotionActivityCheck\ failed\ to\ retrieve\ lastLocation
+  anchor: MotionActivityCheck failed to retrieve lastLocation
+  valid_from: null
+  valid_to: null
+  flags: []
+- id: TrackingService.onMotionActivityCheckLocation#1
+  class: TrackingService
+  method: onMotionActivityCheckLocation
   level: WARN
   icon: ⚠
   patterns:
@@ -8992,9 +9370,9 @@ entries:
   valid_from: null
   valid_to: null
   flags: []
-- id: TrackingService.onLocation#2
+- id: TrackingService.onMotionActivityCheckLocation#2
   class: TrackingService
-  method: onLocation
+  method: onMotionActivityCheckLocation
   level: INFO
   icon: ℹ
   patterns:
@@ -9003,25 +9381,14 @@ entries:
   valid_from: null
   valid_to: null
   flags: []
-- id: TrackingService.onLocation#3
+- id: TrackingService.onMotionActivityCheckLocation#3
   class: TrackingService
-  method: onLocation
+  method: onMotionActivityCheckLocation
   level: WARN
   icon: ⚠
   patterns:
   - \n\s*⚠[\s︎️]*MotionActivityCheck\ fired\ with\ no\ location\ availability:\ \ Retrying
   anchor: 'MotionActivityCheck fired with no location availability:  Retrying'
-  valid_from: null
-  valid_to: null
-  flags: []
-- id: TrackingService.onFailure#3
-  class: TrackingService
-  method: onFailure
-  level: WARN
-  icon: ⚠
-  patterns:
-  - \n\s*⚠[\s︎️]*MotionActivityCheck\ failed\ to\ retrieve\ lastLocation
-  anchor: MotionActivityCheck failed to retrieve lastLocation
   valid_from: null
   valid_to: null
   flags: []
@@ -9078,6 +9445,17 @@ entries:
   - \n\s*⚠[\s︎️]*TSMotionChangeCallback\ received\ error:\ (?s:.*?)\.\ \ Re\-executing\ \.changePace\((?s:.*?)\)
   anchor: 'TSMotionChangeCallback received error: '
   valid_from: null
+  valid_to: null
+  flags: []
+- id: TrackingService.onStartCommand#1
+  class: TrackingService
+  method: onStartCommand
+  level: INFO
+  icon: ℹ
+  patterns:
+  - \n\s*ℹ[\s︎️]*TrackingService\ restarted\ after\ process\ death
+  anchor: TrackingService restarted after process death
+  valid_from: 4.6.2
   valid_to: null
   flags: []
 - id: TrackingService.onFailure#1
@@ -9212,28 +9590,6 @@ entries:
   valid_from: null
   valid_to: null
   flags: []
-- id: TrackingService.beginStopTimer#1
-  class: TrackingService
-  method: beginStopTimer
-  level: DEBUG
-  icon: 🐞
-  patterns:
-  - 🐞\ Mock\ location\ detected\ with\ motion\-activity\ STILL:\ \ stopTimeout\ timer\ would\ normally\ be\ initiated\ here\ 🐞\.
-  anchor: '🐞 Mock location detected with motion-activity STILL:  stopTimeout timer would normally be initiated here 🐞.'
-  valid_from: null
-  valid_to: null
-  flags: []
-- id: TrackingService.beginStopTimer#2
-  class: TrackingService
-  method: beginStopTimer
-  level: DEBUG
-  icon: 🔵
-  patterns:
-  - \n\s*🔵[\s︎️]*Stop\-timeout\ elapsed!
-  anchor: Stop-timeout elapsed!
-  valid_from: null
-  valid_to: null
-  flags: []
 - id: TransistorAuthorizationToken.toJson#1
   class: TransistorAuthorizationToken
   method: toJson
@@ -9277,6 +9633,17 @@ entries:
   - \n\s*‼[\s︎️]*Failed\ to\ load\ Transistor\ Authorization\ Token\ from\ preferences
   anchor: Failed to load Transistor Authorization Token from preferences
   valid_from: null
+  valid_to: null
+  flags: []
+- id: TransistorAuthorizationToken.run#4
+  class: TransistorAuthorizationToken
+  method: run
+  level: ERROR
+  icon: ‼
+  patterns:
+  - \n\s*‼[\s︎️]*TransistorTokenRequest\ provided\ bad\ url:\ (?s:.*?)/api/register
+  anchor: 'TransistorTokenRequest provided bad url: '
+  valid_from: 4.6.1
   valid_to: null
   flags: []
 - id: TransistorAuthorizationToken.onFailure#1
