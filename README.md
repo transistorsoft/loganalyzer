@@ -8,6 +8,11 @@ captures that span days.
 If you have a tracking problem and a log, this tells you what the SDK was doing, and gives
 you something you can paste into an issue.
 
+[![loganalyzer map view — the track, its event layers, and the time navigator](https://raw.githubusercontent.com/transistorsoft/assets/master/images/loganalyzer.png)](https://raw.githubusercontent.com/transistorsoft/assets/master/images/loganalyzer.png)
+
+*A 7-day capture — 3,024 features across 27 tracking sessions, windowed down to one
+afternoon. Click to enlarge.*
+
 ```bash
 uvx transistorsoft-loganalyzer background-geolocation.log.gz --open
 ```
