@@ -30,6 +30,7 @@ from datetime import datetime
 from typing import Any, Optional
 
 from .model import ANDROID, IOS, Record, Segment
+from .segments import LAUNCH_PREAMBLE_MAX
 from .sniff import Source
 
 # Gap threshold (design v2): 15 minutes.
@@ -749,7 +750,10 @@ def _classify_gap(records: list[Record], before: Record, before_i: int,
 
     if fresh_banner is not None:
         cls = "death"
-        ev_rec = fresh_banner
+        # A launch opens with its preamble (segments.py): quote the banner, not the preamble's first line.
+        ev_rec = next((r2 for r2 in records[after_i:after_i + LAUNCH_PREAMBLE_MAX + 1]
+                       if r2.segment == fresh_banner.segment and _BANNER.search(r2.raw)),
+                      fresh_banner)
     elif before.platform == ANDROID and alarm is not None:
         cls = "scheduler-window"
         ev_rec = alarm

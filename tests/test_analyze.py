@@ -272,6 +272,59 @@ def test_gap_suspension_ios_without_banner():
     assert not any(x.kind == "wedge-candidate-gap" for x in a.anomalies)
 
 
+def _ios_launch(ts: str, wiring: int = 26) -> str:
+    """A launch as iOS logs it: TSConfig wiring in the same millisecond, then the banner."""
+    return "".join(
+        f"{ts} 🔵 -[TSConfig setupModuleObservation]_block_invoke_3 KVO wiring k{i}\n\n"
+        for i in range(wiring)
+    ) + (
+        f"{ts} 🔵 -[TSLocationManager init] \n"
+        "╔═══════════════════════════════════════════════════════════\n"
+        "║ TSLocationManager (build 388)\n"
+        "╠═══════════════════════════════════════════════════════════\n"
+        "\n"
+    )
+
+
+def test_gap_death_on_ios_relaunch_past_its_preamble():
+    # The banner is 26 records past the gap: the launch begins at its wiring.
+    text = (
+        "2026-07-01 10:00:00.000 🔵 -[TSTrackingService x] a\n"
+        "\n"
+        "2026-07-01 10:00:01.000 🔵 -[TSTrackingService x] b\n"
+        "\n"
+        + _ios_launch("2026-07-01 10:21:00.000")
+    )
+    a = _analyze_text("ios", text)
+    assert [g.classification for g in a.timeline.gaps] == ["death"]
+    assert "TSLocationManager (build 388)" in a.timeline.gaps[0].evidence
+    old, new = a.timeline.segments
+    assert (old.end_ts, old.record_count) == ("2026-07-01 10:00:01.000", 2)
+    assert (new.start_ts, new.record_count) == ("2026-07-01 10:21:00.000", 27)
+
+
+def test_capture_opening_with_a_launch_is_one_segment():
+    a = _analyze_text("ios", _ios_launch("2026-07-01 10:00:00.000"))
+    assert len(a.timeline.segments) == 1
+    assert a.timeline.segments[0].record_count == 27
+
+
+def test_preamble_stops_short_of_the_previous_process():
+    # onAppTerminate 1 s before the wiring is the old process, not the new launch.
+    text = (
+        "2026-07-01 10:00:00.000 🔵 -[TSLocationManager init] \n"
+        "║ TSLocationManager (build 388)\n"
+        "\n"
+        "2026-07-01 10:00:01.000 🔵 -[TSTrackingService onAppTerminate] \n"
+        "\n"
+        + _ios_launch("2026-07-01 10:00:02.000")
+    )
+    a = _analyze_text("ios", text)
+    old, new = a.timeline.segments
+    assert (old.end_ts, old.record_count) == ("2026-07-01 10:00:01.000", 2)
+    assert (new.start_ts, new.record_count) == ("2026-07-01 10:00:02.000", 27)
+
+
 def test_sub_threshold_gap_is_not_a_gap():
     text = (
         "07-01 10:00:00.000 DEBUG [Foo bar] a\n"

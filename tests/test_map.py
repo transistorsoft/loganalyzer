@@ -2,7 +2,7 @@
 
 Two layers:
 1. Real-fixture tests over the iOS car capture (geofence EXITs + warnings,
-   two suspension gaps) asserting the layer split, the 120-second
+   a suspension gap and a relaunch) asserting the layer split, the 120-second
    placed/tethered honesty rule against an INDEPENDENT nearest-fix
    computation, and the self-contained-HTML guarantee.
 2. Synthetic boundary tests pinning the rule edge (120 s placed, 121 s
@@ -179,10 +179,11 @@ def test_car_geofence_exit_placed(car):
 @needs_car
 def test_car_track_split_at_gaps(car):
     _, analysis, layers = car
+    # the second silence ends in a relaunch: the process ended during it
     assert [g.classification for g in analysis.timeline.gaps] == \
-        ["suspension", "suspension"]
+        ["suspension", "death"]
     tracks = layers["track"]["features"]
-    assert len(tracks) == 2          # split at the classified suspension gaps
+    assert len(tracks) == 2          # split at the classified gaps
     for t in tracks:
         assert t["geometry"]["type"] == "LineString"
         coords = t["geometry"]["coordinates"]
@@ -194,8 +195,8 @@ def test_car_track_split_at_gaps(car):
     points = [f for f in gap_feats if f["properties"]["role"] == "gap"]
     spans = [f for f in gap_feats if f["properties"]["role"] == "gap-span"]
     assert len(points) == 2 and len(spans) == 2
+    assert [f["properties"]["classification"] for f in points] == ["suspension", "death"]
     for f in points:
-        assert f["properties"]["classification"] == "suspension"
         assert f["properties"]["duration_s"] >= 900
 
 
@@ -784,8 +785,8 @@ def test_sessions_split_on_fix_silence_not_record_silence(car):
         between = [t for t in fixes
                    if _parse(a["end"]) <= t <= _parse(b["start"])]
         assert not between, "a fix fell inside a session boundary"
-    # this capture's two suspensions are what closed sessions 1 and 2
-    assert [s["ended_by"] for s in sessions] == ["suspension", "suspension", None]
+    # a suspension closed session 1, the app's death closed session 2
+    assert [s["ended_by"] for s in sessions] == ["suspension", "death", None]
     # the drive is session 2; the two short stints bracket it
     assert sessions[1]["distance_m"] > 10_000
     assert max(s["fixes"] for s in sessions) == sessions[1]["fixes"]
