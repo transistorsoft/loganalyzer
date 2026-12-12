@@ -29,6 +29,8 @@ Keys produced:
                     post_uuid  (merged across the record's HTTP lines)
   nserror           dict: code, domain, desc
   geofence          dict: action, identifier
+  geofence_ids      list[str]: every geofence identifier the record carries,
+                    from any record shape that prints one (see geofence_spans)
   ab_compare        list[dict]: label ("A"/"B") + location fields
 
 Performance: every parser is gated on a cheap substring check before any
@@ -568,6 +570,233 @@ def _p_geofence(rec: Record, raw: str) -> None:
     rec.structs["geofence"] = gf
 
 
+# ── geofence identifiers, wherever a record shape puts one ───────────────────
+#
+# (WO-228) A geofence is named by the app's developer, often after a place or a
+# person, so the digest aliases every identifier. One is taken only from where
+# a known record shape puts it, never guessed from free text: the shapes below
+# are the SDK's log lines that print one, on both platforms, across the
+# releases the vocabulary covers.
+#
+# `structs["geofence"]` above stays what it was, a transition with its action:
+# the transition counts and the map's geofence layer read it.
+
+_EOL = r"(?P<id>[^\n]+?)[ \t\r]*$"
+_ICON_GAP = r"[ \t\uFE0E\uFE0F]*+"          # variation selector, the logger's spaces
+_DAO_BODY = r"\[GeofenceDAO[^\]\n]*\][^\n]*\n[ \t]*"
+_IOS_TAG_END = r"\](?:_block_invoke(?:_?\d+)?)? "
+_ACTION = r"(?:ENTER|EXIT|DWELL)"
+
+
+def _rx(pattern: str) -> re.Pattern:
+    return re.compile(pattern, re.MULTILINE)
+
+
+# (literal every match contains, pattern). The group is `id` for one identifier
+# as logged, `plist` for one inside an ObjC dump (quoted and escaped there),
+# `list` / `map` for a Java collection of them. Where two shapes claim the same
+# text, the one listed first wins.
+_GF_SHAPES: tuple[tuple[str, re.Pattern], ...] = (
+    # ── Android: the geofence table ──────────────────────────────────────────
+    (" geofence: ", _rx(r"(?:UPSERT|INSERT|Destroyed) geofence: " + _EOL)),
+    # one bare check mark per geofence of a batch insert
+    ("✅", _rx(_DAO_BODY + "✅" + _ICON_GAP
+               + r"(?!(?:UPSERT|INSERT|Destroyed) geofence: |Destroyed \d+ geofence\(s\))"
+               + _EOL)),
+    ("failed to find ", _rx(_DAO_BODY + "⚠" + _ICON_GAP + "failed to find " + _EOL)),
+    ("FAIL ", _rx(_DAO_BODY + "‼" + _ICON_GAP + "FAIL " + _EOL)),
+    ("geofence failed for '", _rx(r"INSERT geofence failed for '(?P<id>[^\n]*?)' \(id <= 0\)")),
+    ("inserting geofence '", _rx(r"ERROR inserting geofence '(?P<id>[^\n]*?)': ")),
+    ("Failed to find geofence '", _rx(r"Failed to find geofence '(?P<id>[^\n]*)'[ \t\r]*$")),
+    ("Destroy geofence failed for '", _rx(r"Destroy geofence failed for '(?P<id>[^\n]*?)': ")),
+    ("SQLITE ERROR find(", _rx(r"SQLITE ERROR find\((?P<id>[^\n]*?)\): ")),
+    ("Updated geofence state ", _rx(r"Updated geofence state (?P<id>[^\n]+?) \(entry_state=")),
+    ("update geofence state for ", _rx(r"Failed to update geofence state for " + _EOL)),
+    ("updating geofence state for ",
+     _rx(r"SQLITE ERROR updating geofence state for (?P<id>[^\n]+?): ")),
+    # ── Android: transitions ─────────────────────────────────────────────────
+    ("Failed to find Geofence: ", _rx(r"Failed to find Geofence: " + _EOL)),
+    ("geofence record in database: ",
+     _rx(r"Failed to find geofence record in database: " + _EOL)),
+    ("null triggeringLocation",
+     _rx(r"Geofence transition with null triggeringLocation <IGNORED>: " + _EOL)),
+    ("PENDING_EXIT", _rx(r"Normalizing stale PENDING_EXIT -> OUTSIDE id=(?P<id>[^\n]+?) ageS=")),
+    ("\n╟─ id=", _rx(
+        r"║ (?:Ignoring duplicate geofence ENTER|Ignoring spurious geofence EXIT"
+        r"|Geofence transit with missed ENTER|Deferring geofence transition"
+        r"|Ignoring deferred geofence transition|Synthesizing missed-ENTER transit)"
+        r"[^\n]*\n╠═+\n╟─ id=" + _EOL)),
+    ("Trigger vs ",
+     _rx(r"║ Trigger vs (?:Geofence center|last location|current location): " + _EOL)),
+    # ── Android: the monitored set ───────────────────────────────────────────
+    ("monitored-polygon '",
+     _rx(r"Expected to find a monitored-polygon '(?P<id>[^\n]*?)' in the database")),
+    ("Persist monitored geofences: ",
+     _rx(r"Persist monitored geofences: \[(?P<list>[^\n]*)\][ \t\r]*$")),
+    ("Persist monitored polygons: ",
+     _rx(r"Persist monitored polygons: \{(?P<map>[^\n]*)\}[ \t\r]*$")),
+    ("re-created geofence(s) ",
+     _rx(r"Failed to deregister re-created geofence\(s\) \[(?P<list>[^\n]*?)\]: ")),
+    ("--> ", _rx(r"\[TSGeofence(?:\$[^\]\s]*)? [^\]\n]*\] --> (?P<id>[^\n]+?): [\d.eE+-]+%")),
+    # ── both: a polygon's containing geofence ────────────────────────────────
+    ("containing geofence of ",
+     _rx(_ACTION + r" containing geofence of [Pp]olygon: " + _EOL)),
+    # ── iOS ──────────────────────────────────────────────────────────────────
+    ("Geofence: ", _rx(r"📢\s*\w+ Geofence: " + _EOL)),
+    # the whole message is the identifier
+    ("Region:]", _rx(r"-\[TSGeofenceManager locationManager:did(?:Enter|Exit)Region:"
+                     + _IOS_TAG_END + _EOL)),
+    ("stopMonitoringGeofences",
+     _rx(r"-\[TSGeofenceManager stopMonitoringGeofences:?" + _IOS_TAG_END + _EOL)),
+    ("-[TSGeofenceDAO ", _rx(r"-\[TSGeofenceDAO (?:doInsert:geofence:|destroy:)" + _IOS_TAG_END
+                             + r"(?!\w+: Error (?:creating|destroying) geofence)" + _EOL)),
+    ("Updated state for ", _rx(r"Updated state for (?P<id>[^\n]+?) \(entry_state=")),
+    ("Error updating state for ", _rx(r"Error updating state for (?P<id>[^\n]+?): code\(")),
+    ("monitoringDidFailForRegion ",
+     _rx(r"\] monitoringDidFailForRegion (?P<id>[^\n]+?): Error Domain=")),
+    ("monitoringDidFailForRegion ", _rx(r"\] monitoringDidFailForRegion (?P<id>[^\n]+?): ")),
+    ("monitoredGeofences: ",
+     _rx(r"Failed to find a TSGeofence from monitoredGeofences: " + _EOL)),
+    (" ignored: the stored config",
+     _rx(r"\] " + _ACTION + r" (?P<id>[^\n]+?) ignored: the stored config could not be")),
+    (" while tracking is off",
+     _rx(r"\] " + _ACTION + r" (?P<id>[^\n]+?) while tracking is off: stop monitoring it")),
+    ("trigger location for action ",
+     _rx(r"Failed to fetch trigger location for action \w+: " + _EOL)),
+    ("DWELL cancelled: ", _rx(r"Geofence DWELL cancelled: " + _EOL)),
+    # the trigger-location request: its dump (the identifier follows `extras`,
+    # which may nest), then its label on every line about it
+    ("geofenceEvent = ", _rx(
+        r"geofenceEvent =\s*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*?\bidentifier = "
+        r"(?:\"(?P<plist>[^\n]*)\"|(?P<id>[^\n\"]+?));[ \t\r]*$")),
+    ("TSGeofenceTransition:",
+     _rx(r"label = \"TSGeofenceTransition:" + _ACTION + r":(?P<plist>[^\n]*)\";[ \t\r]*$")),
+    ("TSGeofenceTransition:", _rx(
+        r"TSGeofenceTransition:" + _ACTION + r":(?P<id>[^\n]+?)"
+        r"(?=\] |\][ \t\r]*$| satisfied from lastLocation|[ \t\r]*$)")),
+    # Apple's description of a region
+    ("identifier:'TSGeofenceManager:",
+     _rx(r"\(identifier:'TSGeofenceManager:(?P<id>[^\n]*?)', center:<")),
+)
+
+# Four Android lines name a geofence with little around the identifier but an
+# icon, so only their tag says what they are, and a tag is often no help: many
+# captures carry a logging helper's on every record, and a minified build
+# carries `[m a]`. Read without the tag, such a line is probably a geofence
+# and possibly an app's own `logger.ok("ready")`. So an identifier found this
+# way is aliased where it stands and nowhere else: `ready` is not then
+# rewritten through the rest of the capture.
+_OK_NOT_AN_IDENTIFIER = (          # every other line the SDK opens with ✅
+    r"(?:UPSERT|INSERT) geofence: |Destroyed |Resetting geofences|event: |INSERT: |💾"
+    r"|UNLOCKED|DESTROY: |DELETED: |Locked \d+ records|Migrate |Closed database"
+    r"|Location settings resolution: |LocationAuthorization: |Uncaught Exception: "
+    r"|[^\n]*: connected \(version code:"
+)
+# a header under any tag but the app's own logger's, then the message's line
+_ANY_SDK_TAG = r"^[^\n]*\[(?!TSLog |Logger )[^\]\n]*\][ \t]*\n[ \t]*"
+_GF_UNSURE_SHAPES: tuple[tuple[str, re.Pattern], ...] = (
+    ("✅", _rx(_ANY_SDK_TAG + "✅" + _ICON_GAP + "(?!" + _OK_NOT_AN_IDENTIFIER + ")"
+               + r"(?P<id>[^\n]+?)\s*\Z")),
+    ("failed to find ", _rx(_ANY_SDK_TAG + "⚠" + _ICON_GAP + "failed to find "
+                            + r"(?P<id>[^\n]+?)\s*\Z")),
+    ("FAIL ", _rx(_ANY_SDK_TAG + "‼" + _ICON_GAP + r"FAIL (?P<id>[^\n]+?)\s*\Z")),
+    ("--> ", _rx(r"\] --> (?P<id>[^\n]+?): [\d.eE+-]+%\s*\Z")),
+)
+
+# Banners whose every row is an identifier.
+_GF_EVENT_TITLE = _rx(r"║ Geofencing Event: [^\n]*$")
+_GF_MONITORING_TITLE = _rx(r"║ TSGeofenceManager monitoring \d+/\d+[^\n]*$")
+_BANNER_LINE = _rx(r"^(?P<kind>╟─|╚|╔)[ \t]*(?P<row>[^\n]*?)[ \t\r]*$")
+_MONITORING_ICON = re.compile(r"(?:🟢|🎾|🔴)[\uFE0E\uFE0F]?[ \t]*")
+_PLIST_ESCAPE = re.compile(r"\\U([0-9a-fA-F]{4})|\\(.)")
+
+# Nothing below runs on text that holds none of these.
+_GF_GATE = re.compile(
+    r"eofenc|Trigger vs |PENDING_EXIT|monitored-polygon|✅|failed to find |FAIL |--> ")
+
+
+def _plist_unescape(s: str) -> str:
+    r"""An ObjC dump writes é as \U00e9 and a quote as \"."""
+    return _PLIST_ESCAPE.sub(
+        lambda m: chr(int(m.group(1), 16)) if m.group(1) else m.group(2), s)
+
+
+def _banner_rows(text: str, pos: int):
+    """Span of each `╟─` row's content from `pos` to the banner's foot."""
+    for m in _BANNER_LINE.finditer(text, pos):
+        if m.group("kind") != "╟─":
+            return
+        yield m.span("row")
+
+
+def _collection_spans(text: str, start: int, end: int, is_map: bool):
+    """Elements of a Java `[a, b]` or `{a=true, b=false}`, as logged."""
+    pos = start
+    for part in text[start:end].split(", "):
+        stop = pos + len(part)
+        if is_map:
+            stop = pos + len(part.rsplit("=", 1)[0])
+        if stop > pos:
+            yield pos, stop
+        pos += len(part) + 2
+
+
+def geofence_spans(text: str) -> list[tuple[int, int, str, bool]]:
+    """Where a known record shape places a geofence identifier in `text`:
+    `(start, end, identifier, sure)`, in order, none overlapping.
+
+    The text may be one record or a piece of one. `sure` is False for a line
+    that only its tag could tell from an app's own (see _GF_UNSURE_SHAPES). An
+    identifier that no shape places, such as one an app wrote into its own log
+    line, is not found here.
+    """
+    if not _GF_GATE.search(text):
+        return []
+    found: list[tuple[int, int, str, bool]] = []
+    for shapes, sure in ((_GF_SHAPES, True), (_GF_UNSURE_SHAPES, False)):
+        for literal, rx in shapes:
+            if literal not in text:
+                continue
+            for m in rx.finditer(text):
+                groups = m.groupdict()
+                if groups.get("id") is not None:
+                    found.append((*m.span("id"), m.group("id"), sure))
+                elif groups.get("plist") is not None:
+                    found.append((*m.span("plist"), _plist_unescape(m.group("plist")), sure))
+                else:
+                    name = "map" if "map" in groups else "list"
+                    for s, e in _collection_spans(text, *m.span(name), is_map=name == "map"):
+                        found.append((s, e, text[s:e], sure))
+    for m in _GF_EVENT_TITLE.finditer(text):
+        for s, e in _banner_rows(text, m.end()):
+            row = text[s:e]
+            # rows that are not an identifier: a location, and the polygon rows
+            # the shape above reads
+            if not row or row.startswith(("📍", "A: ", "B: ")) \
+                    or " containing geofence of Polygon: " in row:
+                continue
+            found.append((s, e, row, True))
+    for m in _GF_MONITORING_TITLE.finditer(text):
+        for s, e in _banner_rows(text, m.end()):
+            icon = _MONITORING_ICON.match(text, s, e)
+            if icon and icon.end() < e:
+                found.append((icon.end(), e, text[icon.end():e], True))
+
+    spans: list[tuple[int, int, str, bool]] = []
+    # sorted() is stable: of two spans at one offset, the earlier shape's stays
+    for span in sorted(found, key=lambda x: x[0]):
+        if not spans or span[0] >= spans[-1][1]:
+            spans.append(span)
+    return spans
+
+
+def _p_geofence_ids(rec: Record, raw: str) -> None:
+    ids = list(dict.fromkeys(
+        identifier for _s, _e, identifier, sure in geofence_spans(raw) if sure))
+    if ids:
+        rec.structs["geofence_ids"] = ids
+
+
 # ── A/B comparison rows ──────────────────────────────────────────────────────
 
 _AB_ROW = re.compile(r"^(?:- |╟─\s*)([AB]): (.*)$")
@@ -648,6 +877,7 @@ def annotate(rec: Record) -> None:
     # geofence
     if ("📢" in raw and "Geofence: " in raw) or "Geofencing Event: " in raw:
         _try(_p_geofence, rec, raw)
+    _try(_p_geofence_ids, rec, raw)         # gates itself
     # A/B comparison rows
     if "- A: " in raw or "- B: " in raw or "╟─ A: " in raw:
         _try(_p_ab_compare, rec, raw)

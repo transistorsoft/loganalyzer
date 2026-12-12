@@ -18,7 +18,13 @@ from pathlib import Path
 
 from .analyze import analyze
 from .classify import Matcher, Vocabulary
-from .emit.digest import Redactor, redact_slice, render_json, render_markdown
+from .emit.digest import (
+    Redactor,
+    redact_slice,
+    register_from_records,
+    render_json,
+    render_markdown,
+)
 from .emit.geojson import build_layers
 from .sessions import build_sessions
 from .emit.map import render_map
@@ -64,6 +70,10 @@ def _emit_outputs(source: Source, records, analysis, out_dir: Path, *,
     ``written_artifacts`` so the report cannot drift from what landed."""
     out_dir.mkdir(parents=True, exist_ok=True)
     redactor = Redactor(enabled=redact)
+    if redact:
+        # (WO-228) Before rendering: the digest quotes records, and a geofence
+        # one of them names may be identified only by a record it does not quote.
+        register_from_records(records, redactor)
     (out_dir / "digest.md").write_text(
         render_markdown(analysis, redact=redact, redactor=redactor,
                         harvest_versions=harvest_versions))
@@ -288,6 +298,9 @@ def _cmd_parse(args: argparse.Namespace) -> int:
 
         if args.slice:
             redactor = Redactor(enabled=not args.no_redact)
+            # (WO-228) Over the whole capture, as the digest does, so that GF-3
+            # here is GF-3 there. The slice's own records would number from 1.
+            register_from_records(records, redactor)
             print(_run_slice(records, args.slice, redactor))
             any_output = True
             continue

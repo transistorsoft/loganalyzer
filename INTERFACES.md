@@ -69,8 +69,15 @@ provider, mock, et, age_ms, batch_index), `locations` (list, iOS N: batches),
 `motion_activity` (iOS CMMotionActivity), `intent` (act, dat, cmp), `config_dump`
 (dict|None, `truncated: bool`, plist-style on iOS, truncated JSON on Android),
 `http` (status, count, success, duration_ms, url), `nserror` (code, domain, desc),
-`geofence` (action, identifier), `ab_compare` (list). Mini-parsers must tolerate
-truncation and never raise.
+`geofence` (action, identifier: a transition), `geofence_ids` (list: every geofence
+identifier the record carries, from any record shape that prints one), `ab_compare`
+(list). Mini-parsers must tolerate truncation and never raise.
+
+```python
+def geofence_spans(text: str) -> list[tuple[int, int, str, bool]]
+    # (start, end, identifier, sure): where a known record shape places a geofence
+    # identifier. `sure` is False for a line only its tag tells from an app's own.
+```
 
 ## analyze.py
 ```python
@@ -101,7 +108,8 @@ def render_markdown(analysis: Analysis, redact: bool = True) -> str
 def render_json(analysis: Analysis) -> dict          # never redacted; local-only artifact
 def redact_slice(records: list[Record], redactor: "Redactor") -> str
 class Redactor:      # stable per-digest pseudonymization, NOT deletion
-    # coords -> COORD-A..., geofence ids -> GF-1..., uuids -> REC-1..., package names &
+    # coords -> COORD-A..., geofence ids -> GF-1... (an all-digit one only where a record
+    # shape places it, never the same digits elsewhere), uuids -> REC-1..., package names &
     # bundle ids (incl. Intent cmp=/dat=) -> PKG-1..., device models -> DEV-1...,
     # urls -> URL-1 with classification verdict retained (private-lan/cleartext/public);
     # authorization config group + url ALWAYS masked even with redact=False in config diffs.
