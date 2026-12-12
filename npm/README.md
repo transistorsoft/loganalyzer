@@ -58,7 +58,7 @@ This package is a launcher. The analyzer itself is Python, published to PyPI as
 this shim brings its own interpreter via [uv](https://docs.astral.sh/uv/) so you never
 have to think about Python versions.
 
-First run fetches uv (~35 MB, checksum-verified against Astral's published SHA-256) plus a
+First run fetches uv (~35 MB, checked against the SHA-256 written in this launcher) plus a
 CPython, into a cache directory. Everything after that is local and instant. If you already
 have `uv` on your PATH, nothing is downloaded at all.
 
@@ -68,6 +68,15 @@ Prefer to skip the launcher? The Python package is the same tool:
 uvx transistorsoft-loganalyzer <file> --open
 pipx install transistorsoft-loganalyzer      # needs Python 3.11+
 ```
+
+## Environment variables
+
+Two, for people working on the analyzer itself. Neither is needed to use it.
+
+- `LOGANALYZER_FROM` replaces what the launcher runs: a wheel, a folder, any spec `uv`
+  accepts. The release checks use it to test a build before it is published. Whatever it
+  names is run as code.
+- `LOGANALYZER_CACHE` moves the folder the launcher keeps its copy of `uv` in.
 
 ## License
 
