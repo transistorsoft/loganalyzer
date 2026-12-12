@@ -10,11 +10,31 @@ name: release
 # with admin rights and repo scope), so requiring one would put an untestable
 # unknown on the credential path. PyPI treats the environment as an optional
 # extra constraint, so the registration omits it too — the two must agree.
+#
+# What runs beside a publishing token is fixed (WO-233). The jobs that hold
+# `id-token: write` can mint a token a registry accepts, so:
+#   - the wheel is built in a job that has no such permission, and the PyPI job
+#     only downloads the built files and uploads them: no project code, no
+#     build backend;
+#   - every action is pinned to a commit, with its version beside it. A tag or
+#     a branch can be moved to other code after this file was reviewed; a commit
+#     cannot;
+#   - uv, the build backend (pyproject.toml) and npm are exact versions.
+# To upgrade one, change the commit and the comment together, from that
+# action's releases.
+#
+# A release runs from a `v*` tag whose commit is on the default branch; the
+# first step of `build` refuses anything else. That stops the accident: a tag
+# on a branch nobody merged, a manual run on the wrong ref. It does not stop
+# someone who can push here, because this file is read from the ref that starts
+# it and, with no environment, a registry cannot tell one ref from another.
 
 on:
   push:
     tags: ["v*"]
-  workflow_dispatch:        # re-run a failed release without re-tagging
+  # To retry a failed release without re-tagging: re-run its jobs, or start
+  # this workflow ON THE TAG. A run on a branch is refused.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -28,9 +48,10 @@ jobs:
         # Every version the package claims to support in its classifiers.
         python: ["3.11", "3.12", "3.13"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
         with:
+          version: "0.12.5"       # the uv the npm launcher pins (npm/bin/cli.js)
           python-version: ${{ matrix.python }}
       - run: uv sync --all-extras --dev
       - run: uv run pytest -q
@@ -38,21 +59,38 @@ jobs:
         # vocabulary that still carries the private source map, or a fixture
         # that was never scrubbed.
 
-  publish:
+  build:
+    # No `permissions:` block, so the top-level `contents: read` is all this job
+    # has. It runs the build backend and the project's own packaging: code that
+    # must not be able to ask for a publishing token.
     needs: test
     runs-on: ubuntu-latest
-    permissions:
-      # A job-level block REPLACES the top-level one — anything unlisted becomes
-      # `none`. Without contents: read the job would checkout with a token that
-      # has no repository access, so both must be spelled out here.
-      contents: read
-      id-token: write        # mint the OIDC token PyPI verifies
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0          # the first step asks whether this commit is on the default branch
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+        with:
+          version: "0.12.5"
+
+      - name: A release runs from a v* tag on the default branch
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          case "$GITHUB_REF" in
+            refs/tags/v*) ;;
+            *)
+              echo "::error::a release runs from a v* tag, and this run is on $GITHUB_REF. To retry a failed release, re-run its jobs or start the workflow on the tag."
+              exit 1 ;;
+          esac
+          # A version number can never be reused, so a tag on a branch nobody
+          # merged would spend one on code that is not in the repository's history.
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" "origin/$DEFAULT_BRANCH"; then
+            echo "::error::$GITHUB_REF_NAME is not on $DEFAULT_BRANCH. Merge the release, then tag the merge."
+            exit 1
+          fi
 
       - name: Tag must match the packaged version
-        if: startsWith(github.ref, 'refs/tags/v')
         run: |
           version="$(grep -m1 '^version = ' pyproject.toml | cut -d'"' -f2)"
           tag="${GITHUB_REF_NAME#v}"
@@ -81,7 +119,27 @@ jobs:
               sys.exit(f"expected the harvested vocabulary in the wheel, found {vocab}")
           PY
 
-      - uses: pypa/gh-action-pypi-publish@release/v1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    # Uploads what `build` made and runs nothing else: no checkout, no `run:` step.
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      # A job-level block REPLACES the top-level one — anything unlisted becomes
+      # `none`. This job reads nothing from the repository.
+      id-token: write        # mint the OIDC token PyPI verifies
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: dist
+          path: dist/
+
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           # A version can never be reused, so a re-run after a LATER job failed
           # would otherwise die here on "already exists" and never reach the
@@ -100,8 +158,8 @@ jobs:
       contents: read
       id-token: write        # provenance attestation
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           # NO registry-url. It writes an .npmrc containing
           # _authToken=${NODE_AUTH_TOKEN}, and with no token that authenticates
@@ -115,8 +173,9 @@ jobs:
           # Pin explicitly rather than inheriting whatever the runner image
           # ships. OIDC publishing needs >= 11.5.1, and on an older npm the
           # symptom is the same opaque 404 as a bad credential — so assert it
-          # here where the message can say what is actually wrong.
-          npm install -g npm@^11
+          # here where the message can say what is actually wrong. An exact
+          # version: this job can mint a publishing token.
+          npm install -g npm@11.21.3
           have="$(npm --version)"; need=11.5.1
           if [ "$(printf '%s\n%s\n' "$need" "$have" | sort -V | head -1)" != "$need" ]; then
             echo "::error::npm $have cannot use Trusted Publishing (need >= $need)"
@@ -125,7 +184,6 @@ jobs:
           echo "npm $have"
 
       - name: npm version must match the tag
-        if: startsWith(github.ref, 'refs/tags/v')
         working-directory: npm
         run: |
           version="$(node -p "require('./package.json').version")"

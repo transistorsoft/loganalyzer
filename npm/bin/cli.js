@@ -10,8 +10,8 @@
 //
 // uv has no official npm distribution (the `uv` name on npm is an unrelated
 // UTF-8 validation library), so the binary is fetched from Astral's GitHub
-// releases, at a pinned version, with its published SHA-256 verified before
-// anything is executed. Once cached, later runs spend no network at all.
+// releases, at a pinned version, and checked against the SHA-256 written in this
+// file before anything is executed. Once cached, later runs spend no network at all.
 
 const { spawnSync, execFileSync } = require("node:child_process");
 const { createHash } = require("node:crypto");
@@ -25,13 +25,37 @@ const PY_PACKAGE = "transistorsoft-loganalyzer";
 const PY_VERSION = "0.1.5";
 const UV_VERSION = "0.12.5";
 
+// (WO-233) Each archive's SHA-256 is written here, not fetched. A checksum that
+// comes from the same release as the archive proves the download arrived whole,
+// and nothing about what was put there: whoever could replace one could replace
+// the other. These are the release's own `.sha256` assets, and equal the digests
+// GitHub's API reports for the same assets (read 2026-12-12). A new UV_VERSION
+// means six new digests.
 const TARGETS = {
-  "darwin-arm64": { asset: "uv-aarch64-apple-darwin.tar.gz", bin: "uv" },
-  "darwin-x64": { asset: "uv-x86_64-apple-darwin.tar.gz", bin: "uv" },
-  "linux-arm64": { asset: "uv-aarch64-unknown-linux-gnu.tar.gz", bin: "uv" },
-  "linux-x64": { asset: "uv-x86_64-unknown-linux-gnu.tar.gz", bin: "uv" },
-  "win32-arm64": { asset: "uv-aarch64-pc-windows-msvc.zip", bin: "uv.exe" },
-  "win32-x64": { asset: "uv-x86_64-pc-windows-msvc.zip", bin: "uv.exe" },
+  "darwin-arm64": {
+    asset: "uv-aarch64-apple-darwin.tar.gz", bin: "uv",
+    sha256: "5bb0e5fe008a773c3dbcb97ff79cd89e1241464fe9d2f986d52ad8f1b037bd62",
+  },
+  "darwin-x64": {
+    asset: "uv-x86_64-apple-darwin.tar.gz", bin: "uv",
+    sha256: "b3b2137477cf96c9686ebfb71524614cec780c673fd73e59bce099aef02e70e8",
+  },
+  "linux-arm64": {
+    asset: "uv-aarch64-unknown-linux-gnu.tar.gz", bin: "uv",
+    sha256: "9bf43b4d1a07665bf64d4c4e710930b382321a785e0eb10aac07f46471f86a31",
+  },
+  "linux-x64": {
+    asset: "uv-x86_64-unknown-linux-gnu.tar.gz", bin: "uv",
+    sha256: "68a509da24b06b4223a1c0175fb5eb5bc79342b76cbeff0cfe51ac3f5b17b6b2",
+  },
+  "win32-arm64": {
+    asset: "uv-aarch64-pc-windows-msvc.zip", bin: "uv.exe",
+    sha256: "724279317fee6e5fa8ad1908e4eba2bbe764ef1ece5b3f4597927b62b1fe562a",
+  },
+  "win32-x64": {
+    asset: "uv-x86_64-pc-windows-msvc.zip", bin: "uv.exe",
+    sha256: "4c4d49d8738847d9b71ba319e49a5688c93eac0fe6204b1df24e98528dddf39a",
+  },
 };
 
 const log = (msg) => process.stderr.write(`${msg}\n`);
@@ -66,13 +90,10 @@ async function downloadUv(target, dir) {
   const base = `https://github.com/astral-sh/uv/releases/download/${UV_VERSION}`;
   log(`loganalyzer: first run — fetching the Python runtime (~35 MB, cached afterwards)`);
 
-  const [archive, sumText] = await Promise.all([
-    fetchBuffer(`${base}/${target.asset}`),
-    fetchBuffer(`${base}/${target.asset}.sha256`).then((b) => b.toString("utf8")),
-  ]);
+  const archive = await fetchBuffer(`${base}/${target.asset}`);
 
   // Verify BEFORE writing anything executable to disk.
-  const expected = sumText.trim().split(/\s+/)[0].toLowerCase();
+  const expected = target.sha256;
   const actual = createHash("sha256").update(archive).digest("hex");
   if (!/^[0-9a-f]{64}$/.test(expected) || actual !== expected) {
     throw new Error(
