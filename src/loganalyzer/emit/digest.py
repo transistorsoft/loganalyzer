@@ -11,7 +11,8 @@ Contract (INTERFACES.md `emit/digest.py`):
   device models -> DEV-1…, scheme-agnostic URLs -> URL-1 (classification
   verdict retained, e.g. "URL-1 (private-LAN — unreachable from cellular)").
   Geofence identifiers and device models are registered FROM ANALYSIS DATA
-  (record structs / header), never guessed by regex.
+  (record structs / header), never guessed by regex. An all-digit geofence
+  identifier is aliased only where a record shape places it.
 - ``redact_slice(records, redactor)`` — records rendered verbatim in the
   two-line header/body shape (the authorial convention), redacted.
 
@@ -34,6 +35,7 @@ from typing import Any, Optional
 
 from ..analyze import Analysis, ConfigReport, DedupGroup
 from ..model import Record
+from ..structs import geofence_spans
 
 # ── rendering caps (keep the digest scannable) ───────────────────────────────
 
@@ -146,7 +148,11 @@ class Redactor:
         """Register a geofence identifier known from record structs/analysis."""
         identifier = str(identifier)
         alias = self._alias("gf", identifier, identifier)
-        self._exact[identifier] = ("gf", identifier)
+        # (WO-228) An all-digit identifier is not replaced wherever it stands:
+        # "12" is also the hour of a timestamp and a hit count. redact()
+        # aliases it where a record shape places it.
+        if not (identifier.isascii() and identifier.isdigit()):
+            self._exact[identifier] = ("gf", identifier)
         return alias
 
     def register_device(self, model: str) -> str:
@@ -173,6 +179,10 @@ class Redactor:
     def redact(self, text: str) -> str:
         if not self.enabled or not text:
             return text
+        # 0. (WO-228) Geofence identifiers where a record shape places them.
+        #    Step 1 would miss the all-digit ones, an identifier an ObjC dump
+        #    has escaped, and any the caller never registered.
+        text = self._redact_geofence_spans(text)
         # 1. Registered exact strings (geofence ids, device models), longest
         #    first so overlapping registrations resolve deterministically.
         for original in sorted(self._exact, key=len, reverse=True):
@@ -192,6 +202,20 @@ class Redactor:
         text = _UUID.sub(self._sub_uuid, text)
         text = _PACKAGE.sub(self._sub_pkg, text)
         return text
+
+    def _redact_geofence_spans(self, text: str) -> str:
+        out: list[str] = []
+        last = 0
+        for start, end, identifier, sure in geofence_spans(text):
+            if text[start:end] in self._map:
+                continue                    # an alias already: redact() ran on this text
+            # An unsure one is aliased here and not registered: what an app's
+            # own line said is not then rewritten through the rest of the text.
+            alias = (self.register_geofence(identifier) if sure
+                     else self._alias("gf", identifier, identifier))
+            out += [text[last:start], alias]
+            last = end
+        return "".join(out) + text[last:] if out else text
 
     def _coord_key(self, lat: str, lon: str) -> str:
         return f"{lat.lstrip('+')},{lon.lstrip('+')}"
@@ -241,12 +265,14 @@ class Redactor:
 def register_from_records(records: list[Record], redactor: Redactor) -> None:
     """Register geofence identifiers found in record structs (Stage-2 data —
     never guessed by regex) so they redact wherever they appear. The CLI calls
-    this once over all records before rendering the digest, so GF-* aliases
-    line up between digest.md and every ``--slice``."""
+    this once over all records before rendering the digest, and before every
+    ``--slice``, so GF-* aliases line up between the two."""
     for rec in records:
         gf = rec.structs.get("geofence")
         if isinstance(gf, dict) and gf.get("identifier"):
             redactor.register_geofence(str(gf["identifier"]))
+        for identifier in rec.structs.get("geofence_ids") or ():
+            redactor.register_geofence(identifier)
 
 
 def redact_slice(records: list[Record], redactor: Redactor) -> str:
