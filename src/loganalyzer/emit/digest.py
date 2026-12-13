@@ -6,7 +6,9 @@ Contract (INTERFACES.md `emit/digest.py`):
 - ``render_json(analysis)`` — machine mirror via ``dataclasses.asdict``; NEVER
   redacted (local-only artifact, the /triage-issue skill's input).
 - ``Redactor`` — stable per-digest PSEUDONYMIZATION, not deletion: correlation
-  must survive. Coordinates -> COORD-A…, geofence identifiers -> GF-1…,
+  must survive. Coordinates -> COORD-A… (the SDK's own shapes, and since
+  WO-232 a latitude and longitude beside their keys, well-known text,
+  hemisphere letters and a longitude-first pair), geofence identifiers -> GF-1…,
   uuids -> REC-1…, package/bundle ids (incl. Intent cmp=/dat=) -> PKG-1…,
   device models -> DEV-1…, scheme-agnostic URLs -> URL-1 (classification
   verdict retained, e.g. "URL-1 (private-LAN — unreachable from cellular)").
@@ -71,9 +73,56 @@ _COORD_IOS = re.compile(r"<\s*([+-]?\d{1,3}\.\d+)\s*,\s*([+-]?\d{1,3}\.\d+)\s*>"
 # Bare pair form: "45.518862,-73.600546" (Android Location[…] and free text).
 # >=3 fractional digits keeps version pairs ("4.5.0") and counters out; range
 # validation happens in the callback (|lat|<=90, |lon|<=180).
+# (WO-232) "/" between the two as well: the SDK's own polygon line writes
+# "Minimum Enclosing Circle: 45.518862 / -73.600546, radius: …". In 46 customer
+# logs and 1,700 lab logcats that line is the only "decimal / decimal" there is.
 _COORD_PAIR = re.compile(
-    r"(?<![\d.\w])([+-]?\d{1,3}\.\d{3,})\s*,\s*([+-]?\d{1,3}\.\d{3,})(?![\d.])"
+    r"(?<![\d.\w])([+-]?\d{1,3}\.\d{3,})\s*[,/]\s*([+-]?\d{1,3}\.\d{3,})(?![\d.])"
 )
+# (WO-232) Well-known text, which an app's own line or a server's reply can
+# carry: "POINT(-73.600546 45.518862)", "POLYGON((x y, x y, …))". A space
+# between the two halves and a comma between positions, so the bare-pair rule
+# would take the end of one position and the start of the next for a pair.
+_WKT = re.compile(
+    r"\b(?:MULTI)?(?:POINT|LINESTRING|POLYGON)(?:\s+Z?M?)?\s*\((?P<body>[\d\s,.()+\-eE]*)\)",
+    re.IGNORECASE,
+)
+_WKT_POSITION = re.compile(r"(?<![\d.])([+-]?\d{1,3}\.\d+)\s+([+-]?\d{1,3}\.\d+)(?![\d.])")
+# (WO-232) Hemisphere letters in place of signs: "45.518862N 73.600546W",
+# "45.518862° N, 73.600546° W", and the letter-first "N 45.518862, W 73.600546".
+# Capitals and >=3 fractional digits only: "0.250 s, 1.5 w" is not a position.
+_COORD_HEMI = re.compile(
+    r"(?<![\d.\w])(\d{1,3}\.\d{3,})\s*°?\s*([NS])\b[\s,;/]{0,3}"
+    r"(\d{1,3}\.\d{3,})\s*°?\s*([EW])\b"
+)
+_COORD_HEMI_FIRST = re.compile(
+    r"(?<![A-Za-z\d.])([NS])\s*(\d{1,3}\.\d{3,})\s*°?[\s,;/]{1,3}"
+    r"([EW])\s*(\d{1,3}\.\d{3,})(?![\d.])"
+)
+# (WO-232) A position written beside its keys: JSON, key=value, an NSDictionary
+# dump, a Swift or Kotlin description, a plist, PHP's print_r. The SDK writes
+# none of these itself. An app's own log lines do, and so does a server's
+# response text, which the SDK logs when a request fails. The key is read by
+# _coord_key_kind(); the value needs a decimal point, so "latitude: 45" and
+# "long 3" stay.
+_COORD_KEYED = re.compile(
+    r"""(?<![A-Za-z0-9_])
+        (?P<key>[A-Za-z0-9_]*?
+            (?:[Ll]atitude|LATITUDE|[Ll]ongitude|LONGITUDE|[Ll]at|LAT|[Ll]ng|LNG|[Ll]on|LON|[Ll]ong|LONG)
+            \d*)
+        (?![A-Za-z0-9_])
+        (?:\\*["'])?\]?                      # "latitude"  \"latitude\"  [latitude]
+        (?:\s*(?:=>|[:=>])\s*                 # :  =  =>  and <latitude>1.5</latitude>
+          |\s*</key>\s*<(?:real|string|double|float)>\s*
+          |\s+)                               # "latitude 45.5"
+        (?:\\*["'])?
+        (?P<num>[+\-−]?\d{1,3}\.\d+(?:[eE][+-]?\d+)?)
+        (?![\d.])""",
+    re.VERBOSE,
+)
+_COORD_KEY_NAME = re.compile(
+    r"(?P<pre>.*?)(?P<name>latitude|longitude|lat|lng|lon|long)(?P<suf>\d*)", re.IGNORECASE | re.DOTALL)
+_BRACKETS = re.compile(r"[{(\[\])}]")
 _UUID = re.compile(
     r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
 )
@@ -90,6 +139,30 @@ _PKG_ALLOWLIST = (
     "com.transistorsoft.", "io.flutter.", "org.apache.", "org.json.",
 )
 _URL_TRAILING = ".,;:'\""
+
+
+def _coord_key_kind(key: str) -> Optional[tuple[str, str, str]]:
+    """Is this word a latitude or a longitude key? -> (kind, name, pairing) or None.
+
+    ``kind`` is "lat" or "lon"; ``name`` is the name in lower case. The
+    spelled-out names are evidence alone. The short ones are words of their own
+    too: they count in a pair, "lat", "lng" and "lon" also alone at >= 3
+    decimals, and "long" never alone. ``pairing`` is what the two halves of one
+    position share: "center|" for centerLatitude and centerLongitude, "sin_|"
+    for sin_latitude and sin_longitude, "|1" for lat1 and lon1.
+
+    A name is a key when it is the whole word, follows an underscore, or starts
+    a camelCase hump: "start_lat", "startLat", "GPSLatitude", "GPS_LATITUDE".
+    "flat", "FLAT", "nylon", "along" and "platitude" are not keys."""
+    m = _COORD_KEY_NAME.fullmatch(key)
+    if not m:
+        return None
+    pre, name = m.group("pre"), m.group("name")
+    hump = name[0].isupper() and name[1:].islower()
+    if pre and not (pre.endswith("_") or hump):
+        return None
+    low = name.lower()
+    return ("lat" if low.startswith("lat") else "lon"), low, f"{pre.lower()}|{m.group('suf')}"
 
 
 def _letters(n: int) -> str:
@@ -197,7 +270,16 @@ class Redactor:
         # 3. Coordinates: iOS <+lat,+lon> first, then bare pairs. Both key on
         #    the sign-normalized pair so the SAME place gets the SAME alias.
         text = _COORD_IOS.sub(self._sub_coord_ios, text)
+        #    (WO-232) Well-known text before the bare pairs: its comma stands
+        #    between two positions, not between the halves of one.
+        text = _WKT.sub(self._sub_wkt, text)
         text = _COORD_PAIR.sub(self._sub_coord_pair, text)
+        #    (WO-232) Then the forms an app or a server writes: hemisphere
+        #    letters, and a value beside its key. After the bare pairs, so that
+        #    "latlng=45.518862,-73.600546" is one pair and not half of one.
+        text = _COORD_HEMI.sub(self._sub_coord_hemi, text)
+        text = _COORD_HEMI_FIRST.sub(self._sub_coord_hemi_first, text)
+        text = self._redact_keyed_coords(text)
         # 4. UUIDs, then reverse-DNS package tokens.
         text = _UUID.sub(self._sub_uuid, text)
         text = _PACKAGE.sub(self._sub_pkg, text)
@@ -234,11 +316,111 @@ class Redactor:
         lat, lon = m.group(1), m.group(2)
         try:
             if abs(float(lat)) > 90 or abs(float(lon)) > 180:
-                return m.group(0)
+                # (WO-232) GeoJSON writes the longitude first. A first number
+                # that is too large for a latitude, beside one that is not, is
+                # that order: the same place gets the alias it has lat-first.
+                if abs(float(lat)) > 180 or abs(float(lon)) > 90:
+                    return m.group(0)
+                lat, lon = lon, lat
         except ValueError:
             return m.group(0)
         key = self._coord_key(lat, lon)
         return self._alias("coord", key, key)
+
+    # ── (WO-232) the forms the SDK does not write itself ─────────────────────
+
+    def _sub_wkt(self, m: re.Match) -> str:
+        def position(p: re.Match) -> str:
+            x, y = p.group(1), p.group(2)           # well-known text is "x y": longitude first
+            try:
+                if abs(float(y)) > 90 and abs(float(x)) <= 90:
+                    x, y = y, x                     # written latitude first
+                if abs(float(y)) > 90 or abs(float(x)) > 180:
+                    return p.group(0)
+            except ValueError:
+                return p.group(0)
+            key = self._coord_key(y, x)
+            return self._alias("coord", key, key)
+        body = m.group("body")
+        return m.group(0).replace(body, _WKT_POSITION.sub(position, body), 1) if body else m.group(0)
+
+    def _hemi_alias(self, lat: str, ns: str, lon: str, ew: str, original: str) -> str:
+        if float(lat) > 90 or float(lon) > 180:
+            return original
+        key = self._coord_key(("-" if ns == "S" else "") + lat, ("-" if ew == "W" else "") + lon)
+        return self._alias("coord", key, key)
+
+    def _sub_coord_hemi(self, m: re.Match) -> str:
+        return self._hemi_alias(m.group(1), m.group(2), m.group(3), m.group(4), m.group(0))
+
+    def _sub_coord_hemi_first(self, m: re.Match) -> str:
+        return self._hemi_alias(m.group(2), m.group(1), m.group(4), m.group(3), m.group(0))
+
+    def _redact_keyed_coords(self, text: str) -> str:
+        """Alias a latitude and a longitude that stand beside their keys.
+
+        The two halves of one position are two values, so they are paired
+        first: a latitude with the nearest longitude of the same object that
+        has no partner yet, whichever comes first, and with the same prefix.
+        "Same object" is by brackets. Keys in between are fine (a sorted
+        geofence has loiteringDelay between the two), and so is a nested
+        object; a bracket that closes ends the object. Each half of a pair is
+        replaced by the pair's alias, which is the alias the same place has as
+        "lat,lon". A value with no partner gets an alias of its own.
+
+        Brackets inside quoted text can end an object early. That costs a
+        pairing, never a mask: both values are then aliased apart."""
+        found = []
+        for m in _COORD_KEYED.finditer(text):
+            what = _coord_key_kind(m.group("key"))
+            if what is None:
+                continue
+            number = m.group("num").replace("−", "-")
+            try:
+                if abs(float(number)) > (90 if what[0] == "lat" else 180):
+                    continue
+            except ValueError:
+                continue
+            found.append((m.start("num"), m.end("num"), number, *what))
+        if not found:
+            return text
+
+        partner: dict[int, int] = {}
+        open_by_object: list[list[int]] = [[]]
+        brackets = [(b.start(), b.group(0)) for b in _BRACKETS.finditer(text)]
+        b = 0
+        for i, (start, _end, _number, kind, _name, pairing) in enumerate(found):
+            while b < len(brackets) and brackets[b][0] < start:
+                if brackets[b][1] in "{([":
+                    open_by_object.append([])
+                elif len(open_by_object) > 1:
+                    open_by_object.pop()
+                else:
+                    open_by_object[0] = []
+                b += 1
+            waiting = open_by_object[-1]
+            for j in reversed(waiting):
+                if found[j][3] != kind and found[j][5] == pairing:
+                    partner[i], partner[j] = j, i
+                    waiting.remove(j)
+                    break
+            else:
+                waiting.append(i)
+
+        out: list[str] = []
+        last = 0
+        for i, (start, end, number, kind, name, _pairing) in enumerate(found):
+            if i in partner:
+                other = found[partner[i]][2]
+                key = self._coord_key(*((number, other) if kind == "lat" else (other, number)))
+            elif name in ("latitude", "longitude") or (
+                    name != "long" and len(re.match(r"[+-]?\d+\.(\d+)", number).group(1)) >= 3):
+                key = self._coord_key(*((number, "?") if kind == "lat" else ("?", number)))
+            else:
+                continue                    # "lat 1.5" alone, "long 2.25" alone: not evidence
+            out += [text[last:start], self._alias("coord", key, key)]
+            last = end
+        return "".join(out) + text[last:] if out else text
 
     def _sub_uuid(self, m: re.Match) -> str:
         return self._alias("uuid", m.group(0).lower(), m.group(0))
@@ -414,6 +596,17 @@ def _elide(rows: list, cap: int) -> tuple[list, Optional[str]]:
     return rows[:head] + rows[-tail:], f"… {len(rows) - cap} rows elided …"
 
 
+def _source_names(sources: list) -> dict[str, str]:
+    """path -> the file's name, and "name (2)" for a second source of that name."""
+    names: dict[str, str] = {}
+    seen: dict[str, int] = {}
+    for s in sources:
+        name = Path(s.path).name or s.path
+        seen[name] = seen.get(name, 0) + 1
+        names[s.path] = name if seen[name] == 1 else f"{name} ({seen[name]})"
+    return names
+
+
 # ── sections ─────────────────────────────────────────────────────────────────
 
 def _sec_title(a: Analysis, red: Redactor) -> list[str]:
@@ -454,12 +647,18 @@ def _sec_header(a: Analysis, red: Redactor) -> list[str]:
                      "none — iOS text export is level-blind (Info/Debug/Verbose/Notice all render 🔵)"))]
     if hdr.sources:
         out += ["", "### Sources", ""]
+        # (WO-232) A redacted digest names a source by its file name. The path
+        # holds an account name and often a customer's, and it is not log text
+        # the redactor could alias. digest.json, which stays local, keeps it.
+        shown = _source_names(hdr.sources) if red.enabled else {}
         rows = []
         for s in hdr.sources:
             notes = "; ".join(s.notes) if s.notes else ""
             if s.duplicate_of:
-                notes = (notes + "; " if notes else "") + f"duplicate of {s.duplicate_of}"
-            rows.append([s.path, s.kind, s.platform, R(s.filename_hint) or "—", notes or "—"])
+                notes = ((notes + "; " if notes else "")
+                         + f"duplicate of {shown.get(s.duplicate_of, s.duplicate_of)}")
+            rows.append([shown.get(s.path, s.path), s.kind, s.platform,
+                         R(s.filename_hint) or "—", notes or "—"])
         out += _table(["path", "kind", "platform", "filename hint", "notes"], rows)
     out += ["", "### Config", ""]
     out += _config_lines(a.header.config, red)

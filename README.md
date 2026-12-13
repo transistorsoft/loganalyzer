@@ -110,7 +110,18 @@ that already existed is never modified.
 Redaction is **pseudonymizing, not deleting**: coordinates become `COORD-A`, fences `GF-1`,
 packages `PKG-1`, devices `DEV-1`, URLs `URL-1`. The same real value always gets the same
 alias, so the digest still reads as a coherent story — "the device left `GF-1` at `COORD-A`"
-— while carrying nothing identifying.
+— without the values themselves.
+
+**Which coordinates are aliased.** Every position the SDK writes itself. A log also holds
+text the SDK did not write: your app's own log lines, and a server's reply when a request
+fails. A position in that text is aliased when it is written as a pair of numbers, beside
+the keys `latitude` and `longitude` (or `lat`, `lng`, `lon`) as JSON, as `key=value` or as a
+dictionary dump, with hemisphere letters, or as well-known text (`POINT`, `POLYGON`). Other
+notations stay as written: degrees and minutes, a decimal comma, a key with other words
+between it and its value. Read the digest before you post it.
+
+`digest.md` names the log by its file name. The folder it was read from, which often holds
+an account name or a customer's, stays in `digest.json`.
 
 **`digest.md` and `--slice` output are the only artifacts meant to be pasted into a public
 issue.** The map is a local instrument: it plots exactly where the device went.
