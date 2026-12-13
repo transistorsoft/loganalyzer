@@ -22,7 +22,7 @@ const path = require("node:path");
 // Pinned so `npx @transistorsoft/loganalyzer@x` is reproducible: a floating
 // Python version would make the npm version a lie about what actually runs.
 const PY_PACKAGE = "transistorsoft-loganalyzer";
-const PY_VERSION = "0.1.5";
+const PY_VERSION = "0.1.6";
 const UV_VERSION = "0.12.5";
 
 // (WO-233) Each archive's SHA-256 is written here, not fetched. A checksum that
