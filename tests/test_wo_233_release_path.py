@@ -75,6 +75,22 @@ def test_wo_233_what_runs_at_release_time_is_an_exact_version():
         assert f'version: "{launcher_uv}"' in _jobs()[name], name
 
 
+def test_wo_234_the_launcher_is_staged_for_approval_and_never_published_from_here():
+    """`npm stage publish` puts the launcher in npm's staging area; a maintainer's
+    approval with 2FA publishes it. A direct `npm publish` anywhere in this file would
+    skip that, and so would an approval run from here. The npm that runs must have
+    the command."""
+    jobs = _jobs()
+    commands = re.findall(r"\bnpm (?:stage )?publish\b", "\n".join(jobs.values()))
+    assert commands == ["npm stage publish"]
+    assert "npm stage publish --provenance --access public" in jobs["npm"]
+    assert not re.search(r"npm stage (?:approve|reject)|--otp", WORKFLOW)
+    # `npm stage` arrived in npm 11.15.0 (npm's staged publishing page, read 2026-12-13).
+    floor = tuple(map(int, re.search(r"need=(\d+\.\d+\.\d+)", jobs["npm"]).group(1).split(".")))
+    pinned = tuple(map(int, re.search(r"npm install -g npm@(\d+\.\d+\.\d+)", jobs["npm"]).group(1).split(".")))
+    assert (11, 15, 0) <= floor <= pinned
+
+
 def test_wo_233_the_launcher_checks_uv_against_digests_it_carries():
     """A checksum fetched beside the archive proves only that the download arrived whole."""
     table = CLI.split("const TARGETS = {", 1)[1].split("\n};", 1)[0]
