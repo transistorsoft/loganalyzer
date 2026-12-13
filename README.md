@@ -118,7 +118,9 @@ fails. A position in that text is aliased when it is written as a pair of number
 the keys `latitude` and `longitude` (or `lat`, `lng`, `lon`) as JSON, as `key=value` or as a
 dictionary dump, with hemisphere letters, or as well-known text (`POINT`, `POLYGON`). Other
 notations stay as written: degrees and minutes, a decimal comma, a key with other words
-between it and its value. Read the digest before you post it.
+between it and its value. A capture that stops in the middle of a line can end inside a
+position: what is left of one the SDK wrote is aliased too, what is left of one your app
+wrote may not be. Read the digest before you post it.
 
 `digest.md` names the log by its file name. The folder it was read from, which often holds
 an account name or a customer's, stays in `digest.json`.
