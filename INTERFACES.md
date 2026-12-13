@@ -102,6 +102,13 @@ heartbeat cadence expected-vs-observed per segment, duty-cycle rollup: fixes/hou
 end-of-log state (enabled, pace, last auth/connectivity, queue depth, abrupt-end flag),
 anomalies, unknown lines (drift vs novel). Absence caveat: never assert "didn't happen".
 
+Where the analysis keeps only part of a line or a record (the final record, the last auth
+line, a gap's raw evidence, the unknown-line samples) it keeps the whole text beside it, in
+a field named `*_whole` (WO-235). `render_markdown` redacts the whole text and cuts
+afterwards, because a cut that falls inside a position leaves half of it, which the
+redactor does not recognise. `render_json` leaves the `*_whole` fields out: digest.json is
+what it was.
+
 ## emit/digest.py
 ```python
 def render_markdown(analysis: Analysis, redact: bool = True) -> str

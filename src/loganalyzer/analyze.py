@@ -35,6 +35,15 @@ from .sniff import Source
 
 # Gap threshold (design v2): 15 minutes.
 GAP_THRESHOLD_S = 900
+# (WO-235) How much of a line or a record the analysis keeps. digest.json holds the text
+# cut to these lengths. The digest must not redact the cut text: a cut that falls inside
+# a position leaves half of it, which the redactor does not recognise. So each cut text
+# has its whole text beside it (the *_whole fields), and the digest redacts that and
+# cuts afterwards. The *_whole fields are not written to digest.json.
+GAP_EVIDENCE_CHARS = 160
+LAST_AUTH_CHARS = 200
+TAIL_RECORD_CHARS = 1000
+UNKNOWN_SAMPLE_CHARS = 160
 # Android platform geofence registration hard limit (Play Services).
 MAX_GEOFENCES = 97
 # The absence caveat attached verbatim to the Analysis (digest renders it).
@@ -223,6 +232,7 @@ class Gap:
     after_seq: int                  # seq of the record ending the gap
     app_state: str                  # app-state lane value going INTO the gap
     evidence: str                   # what bounded the gap (banner line / alarm line / "none")
+    evidence_whole: Optional[str] = None   # (WO-235) the line `evidence` was cut from, else None
 
 
 @dataclass
@@ -399,6 +409,8 @@ class EndState:
     abrupt_end: bool                # final record looks truncated mid-emission
     abrupt_end_evidence: str        # why the end looks abrupt ("" when clean)
     tail_record: str                # final record raw (capped at 1000 chars)
+    last_auth_whole: Optional[str] = None  # (WO-235) the line `last_auth` was cut from
+    tail_record_whole: str = ""     # (WO-235) the final record, whole
 
 
 @dataclass
@@ -422,6 +434,10 @@ class UnknownSummary:
     regen_warning: bool             # unknown-rate > 5% => vocabulary regeneration advised
     drift_examples: list[str]       # up to 5 first-lines of drift records
     novel_examples: list[str]       # up to 5 first-lines of novel-unknown records
+    # (WO-235) the same first lines, whole, in the same order. None when built by hand.
+    # (Not `field(default_factory=list)`: this module's own field() shadows dataclasses'.)
+    drift_examples_whole: Optional[list[str]] = None
+    novel_examples_whole: Optional[list[str]] = None
 
 
 @dataclass
@@ -764,9 +780,14 @@ def _classify_gap(records: list[Record], before: Record, before_i: int,
         cls = "wedge-candidate"
         ev_rec = None
 
+    evidence_whole: Optional[str] = None
     if ev_rec is not None:
         content = _content_lines(ev_rec, 1)
-        evidence = content[0] if content else ev_rec.raw.splitlines()[0][:160]
+        if content:
+            evidence = content[0]
+        else:
+            evidence_whole = ev_rec.raw.splitlines()[0]
+            evidence = evidence_whole[:GAP_EVIDENCE_CHARS]
     else:
         evidence = "no fresh banner and no schedule alarm appear at the gap boundary"
 
@@ -775,6 +796,7 @@ def _classify_gap(records: list[Record], before: Record, before_i: int,
         duration_s=round((after.ts - before.ts).total_seconds(), 1),
         classification=cls, before_seq=before.seq, after_seq=after.seq,
         app_state=lane.state_at(before.seq), evidence=evidence,
+        evidence_whole=evidence_whole,
     )
 
 
@@ -1232,10 +1254,10 @@ def _build_end_state(records: list[Record], http: HttpHealth, auth: AuthReport) 
         if enabled is not None and moving is not None:
             break
 
-    last_auth = None
+    last_auth = last_auth_whole = None
     if auth.events:
-        first_line = auth.events[-1].raw.splitlines()[0]
-        last_auth = first_line[:200]
+        last_auth_whole = auth.events[-1].raw.splitlines()[0]
+        last_auth = last_auth_whole[:LAST_AUTH_CHARS]
     last_conn = None
     if http.connectivity:
         last_conn = http.connectivity[-1].connected
@@ -1257,7 +1279,9 @@ def _build_end_state(records: list[Record], http: HttpHealth, auth: AuthReport) 
         last_auth=last_auth, last_connectivity=last_conn,
         queue_depth=http.final_queue_depth, abrupt_end=abrupt,
         abrupt_end_evidence=evidence,
-        tail_record=(records[-1].raw[:1000] if records else ""),
+        tail_record=(records[-1].raw[:TAIL_RECORD_CHARS] if records else ""),
+        last_auth_whole=last_auth_whole,
+        tail_record_whole=(records[-1].raw if records else ""),
     )
 
 
@@ -1267,17 +1291,22 @@ def _build_unknowns(records: list[Record]) -> UnknownSummary:
     unclassified = 0
     drift_ex: list[str] = []
     novel_ex: list[str] = []
+    drift_whole: list[str] = []
+    novel_whole: list[str] = []
     for rec in records:
         k = rec.klass
         if k is None:
             unclassified += 1
             continue
         counts[k.status] = counts.get(k.status, 0) + 1
-        first = rec.raw.splitlines()[0][:160]
+        whole = rec.raw.splitlines()[0]
+        first = whole[:UNKNOWN_SAMPLE_CHARS]
         if k.status == "drift" and len(drift_ex) < 5:
             drift_ex.append(f"{first}  (probable drift of {k.drift_of})")
+            drift_whole.append(whole)
         elif k.status == "unknown" and len(novel_ex) < 5:
             novel_ex.append(first)
+            novel_whole.append(whole)
     classified = unclassified < total
     rate = (counts["unknown"] / total) if (classified and total) else None
     return UnknownSummary(
@@ -1287,6 +1316,7 @@ def _build_unknowns(records: list[Record]) -> UnknownSummary:
         unknown_rate=(round(rate, 4) if rate is not None else None),
         regen_warning=bool(rate is not None and rate > 0.05),
         drift_examples=drift_ex, novel_examples=novel_ex,
+        drift_examples_whole=drift_whole, novel_examples_whole=novel_whole,
     )
 
 

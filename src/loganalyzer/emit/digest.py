@@ -35,7 +35,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
-from ..analyze import Analysis, ConfigReport, DedupGroup
+from ..analyze import (GAP_EVIDENCE_CHARS, LAST_AUTH_CHARS, TAIL_RECORD_CHARS, UNKNOWN_SAMPLE_CHARS,
+                       Analysis, ConfigReport, DedupGroup)
 from ..model import Record
 from ..structs import geofence_spans
 
@@ -79,6 +80,27 @@ _COORD_IOS = re.compile(r"<\s*([+-]?\d{1,3}\.\d+)\s*,\s*([+-]?\d{1,3}\.\d+)\s*>"
 _COORD_PAIR = re.compile(
     r"(?<![\d.\w])([+-]?\d{1,3}\.\d{3,})\s*[,/]\s*([+-]?\d{1,3}\.\d{3,})(?![\d.])"
 )
+# (WO-235) A position that the END of the text cuts short. A capture can end in the
+# middle of a record, and an excerpt pasted into an issue ends where its author stopped
+# copying: there is nothing whole to redact first. Only where what is left is certain
+# to be a position, which is in the SDK's own shapes:
+#  - a number of >= 3 decimals, a comma, and the start of a second number: any pair
+#    whose second half has begun. Not a number and a bare comma: a line of a JSON dump
+#    ends '"odometer": 1520.250,'.
+#  - what follows the words the SDK writes a position after: a number with a decimal,
+#    and whatever is left of the second. These are, by how often real logs hold them:
+#    "Location[<provider> ", "Enclosing Circle: ", "<" and a sign, "coordinate: ",
+#    "radius: <n>m " and "@ ". A sign after "<", because "API level < 9.5" ends a
+#    sentence; only the circle's line has a "/" between the two.
+# A line that writes a position after other words ("╟─ A: ", "location: ") is covered
+# once its second number has begun, and not before: nothing tells a lone number there
+# from a distance.
+# Text the ANALYSIS cut never needs this: the digest redacts it whole, then cuts.
+_COORD_CUT_PAIR = re.compile(
+    r"(?<![\d.\w])([+-]?\d{1,3}\.\d{3,})\s*,\s*[+-]?\d{1,3}(?:\.\d*)?\s*\Z")
+_COORD_CUT_AFTER = re.compile(
+    r"(<(?=[+-])|Location\[\w+ |@ |Enclosing Circle: |coordinate: |radius: [\d.]+m )"
+    r"([+-]?\d{1,3}\.\d+)(?:\s*[,/]\s*[+-]?\d{0,3}(?:\.\d*)?)?\s*\Z")
 # (WO-232) Well-known text, which an app's own line or a server's reply can
 # carry: "POINT(-73.600546 45.518862)", "POLYGON((x y, x y, …))". A space
 # between the two halves and a comma between positions, so the bare-pair rule
@@ -274,6 +296,9 @@ class Redactor:
         #    between two positions, not between the halves of one.
         text = _WKT.sub(self._sub_wkt, text)
         text = _COORD_PAIR.sub(self._sub_coord_pair, text)
+        #    (WO-235) A pair the end of the text cut short. After the whole pairs.
+        text = _COORD_CUT_PAIR.sub(self._sub_coord_cut_pair, text)
+        text = _COORD_CUT_AFTER.sub(self._sub_coord_cut_after, text)
         #    (WO-232) Then the forms an app or a server writes: hemisphere
         #    letters, and a value beside its key. After the bare pairs, so that
         #    "latlng=45.518862,-73.600546" is one pair and not half of one.
@@ -326,6 +351,26 @@ class Redactor:
             return m.group(0)
         key = self._coord_key(lat, lon)
         return self._alias("coord", key, key)
+
+    # ── (WO-235) a position the end of the text cut short ────────────────────
+
+    def _cut_alias(self, first: str) -> Optional[str]:
+        """The alias of half a position: the first number, and nothing known of
+        the second."""
+        try:
+            if abs(float(first)) > 180:
+                return None
+        except ValueError:
+            return None
+        key = self._coord_key(first, "?")
+        return self._alias("coord", key, key)
+
+    def _sub_coord_cut_pair(self, m: re.Match) -> str:
+        return self._cut_alias(m.group(1)) or m.group(0)
+
+    def _sub_coord_cut_after(self, m: re.Match) -> str:
+        alias = self._cut_alias(m.group(2))
+        return m.group(1) + alias if alias else m.group(0)
 
     # ── (WO-232) the forms the SDK does not write itself ─────────────────────
 
@@ -480,7 +525,9 @@ def render_json(analysis: Analysis) -> dict:
 
 def _jsonify(obj: Any) -> Any:
     if isinstance(obj, dict):
-        return {str(k): _jsonify(v) for k, v in obj.items()}
+        # (WO-235) The *_whole fields are for the digest alone, which redacts them before
+        # it cuts. digest.json keeps the cut text it has always had.
+        return {str(k): _jsonify(v) for k, v in obj.items() if not str(k).endswith("_whole")}
     if isinstance(obj, (list, tuple)):
         return [_jsonify(v) for v in obj]
     if isinstance(obj, datetime):
@@ -594,6 +641,27 @@ def _elide(rows: list, cap: int) -> tuple[list, Optional[str]]:
         return rows, None
     head, tail = cap // 2, cap - cap // 2
     return rows[:head] + rows[-tail:], f"… {len(rows) - cap} rows elided …"
+
+
+def _redact_then_cut(R, cut: str, whole: Optional[str], cap: int) -> str:
+    """(WO-235) What the analysis kept of a line or a record, redacted. The analysis
+    cut it to `cap` characters. Redacting that would leave half of a position the cut
+    fell inside, so the whole text is redacted and cut afterwards: a cut can then
+    split an alias, never a position. An analysis built by hand may carry no whole
+    text; the cut text is then all there is."""
+    return R(whole)[:cap] if whole else R(cut)
+
+
+def _redacted_samples(R, samples: list[str], whole: Optional[list[str]]) -> list[str]:
+    """(WO-235) The unknown-line samples: each is a first line cut to
+    UNKNOWN_SAMPLE_CHARS, and a drift sample has a note after it."""
+    if whole is None or len(whole) != len(samples):
+        return [R(sample) for sample in samples]
+    out = []
+    for sample, line in zip(samples, whole):
+        note = sample[min(len(line), UNKNOWN_SAMPLE_CHARS):]
+        out.append(R(line)[:UNKNOWN_SAMPLE_CHARS] + R(note))
+    return out
 
 
 def _source_names(sources: list) -> dict[str, str]:
@@ -724,7 +792,7 @@ def _sec_timeline(a: Analysis, red: Redactor) -> list[str]:
     out += ["", f"### Gaps ≥ {tl.gap_threshold_s // 60} min ({len(tl.gaps)})", ""]
     if tl.gaps:
         gap_rows = [[g.start_ts, _dur(g.duration_s), g.classification, g.app_state,
-                     R(g.evidence)[:MAX_EVIDENCE_CHARS]]
+                     _redact_then_cut(R, g.evidence, g.evidence_whole, GAP_EVIDENCE_CHARS)[:MAX_EVIDENCE_CHARS]]
                     for g in tl.gaps]
         gap_rows, note = _elide(gap_rows, MAX_GAPS)
         out += _table(["silence from", "duration", "classification", "app state", "boundary evidence"], gap_rows)
@@ -964,14 +1032,16 @@ def _sec_end_state(a: Analysis, red: Redactor) -> list[str]:
         ["last record", es.last_ts],
         ["enabled", _fmt(es.enabled) if es.enabled is not None else "does not appear"],
         ["isMoving", _fmt(es.is_moving) if es.is_moving is not None else "does not appear"],
-        ["last auth line", R(es.last_auth) if es.last_auth else "does not appear"],
+        ["last auth line", (_redact_then_cut(R, es.last_auth, es.last_auth_whole, LAST_AUTH_CHARS)
+                            if es.last_auth else "does not appear")],
         ["last connectivity", _fmt(es.last_connectivity) if es.last_connectivity is not None else "does not appear"],
         ["HTTP queue depth", _fmt(es.queue_depth) if es.queue_depth is not None else "not observable"],
         ["abrupt end", ("YES — " + es.abrupt_end_evidence) if es.abrupt_end else "no"],
     ])
     if es.tail_record:
         out += ["", "Final record:", ""]
-        out += _fence(_cap_lines(R(es.tail_record), MAX_TAIL_LINES))
+        out += _fence(_cap_lines(_redact_then_cut(R, es.tail_record, es.tail_record_whole, TAIL_RECORD_CHARS),
+                                 MAX_TAIL_LINES))
     out.append("")
     return out
 
@@ -1012,10 +1082,10 @@ def _sec_unknowns(a: Analysis, red: Redactor) -> list[str]:
         out.append("- ⚠️ unknown rate exceeds 5% — vocabulary regeneration advised.")
     if u.drift_examples:
         out += ["", "Drift examples:", ""]
-        out += _fence(R("\n".join(u.drift_examples)))
+        out += _fence("\n".join(_redacted_samples(R, u.drift_examples, u.drift_examples_whole)))
     if u.novel_examples:
         out += ["", "Novel examples:", ""]
-        out += _fence(R("\n".join(u.novel_examples)))
+        out += _fence("\n".join(_redacted_samples(R, u.novel_examples, u.novel_examples_whole)))
     out.append("")
     return out
 
