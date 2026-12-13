@@ -23,6 +23,16 @@ name: release
 # To upgrade one, change the commit and the comment together, from that
 # action's releases.
 #
+# npm is staged, not published (WO-234). The `npm` job runs `npm stage publish`:
+# the launcher goes to npm's staging area and is public only once a maintainer
+# approves it on npmjs.com (Staged Packages) with two-factor authentication.
+# That approval is the one gate in a release that a person holds and this file
+# cannot move, and it holds fully once the package's trusted publisher allows
+# staging ONLY: until "npm publish" is switched off there, a changed copy of
+# this file could still publish directly. It covers npm alone: PyPI has nothing
+# like it, and is published before the launcher is staged, because the launcher
+# pins the PyPI version it runs.
+#
 # A release runs from a `v*` tag whose commit is on the default branch; the
 # first step of `build` refuses anything else. That stops the accident: a tag
 # on a branch nobody merged, a manual run on the wrong ref. It does not stop
@@ -151,7 +161,8 @@ jobs:
   npm:
     # Separate job, and deliberately AFTER pypi: the launcher pins the PyPI
     # version it invokes, so publishing it first would ship an npm package
-    # pointing at a version that does not exist yet.
+    # pointing at a version that does not exist yet. This job stages the
+    # launcher; a maintainer's approval publishes it.
     needs: publish
     runs-on: ubuntu-latest
     permissions:
@@ -168,17 +179,18 @@ jobs:
           # may pre-empt it with token auth.
           node-version: "24"
 
-      - name: npm must be new enough for Trusted Publishing
+      - name: npm must be new enough to stage a publish
         run: |
           # Pin explicitly rather than inheriting whatever the runner image
           # ships. OIDC publishing needs >= 11.5.1, and on an older npm the
           # symptom is the same opaque 404 as a bad credential — so assert it
-          # here where the message can say what is actually wrong. An exact
-          # version: this job can mint a publishing token.
+          # here where the message can say what is actually wrong. `npm stage`
+          # arrived in 11.15.0, which is the floor now. An exact version: this
+          # job can mint a publishing token.
           npm install -g npm@11.21.3
-          have="$(npm --version)"; need=11.5.1
+          have="$(npm --version)"; need=11.15.0
           if [ "$(printf '%s\n%s\n' "$need" "$have" | sort -V | head -1)" != "$need" ]; then
-            echo "::error::npm $have cannot use Trusted Publishing (need >= $need)"
+            echo "::error::npm $have cannot stage a publish (need >= $need)"
             exit 1
           fi
           echo "npm $have"
@@ -193,7 +205,7 @@ jobs:
             exit 1
           }
 
-      - name: publish
+      - name: stage for approval
         working-directory: npm
         # No NODE_AUTH_TOKEN. npm Trusted Publishing is configured on the
         # package, so authentication is the OIDC token minted by id-token: write
@@ -202,4 +214,11 @@ jobs:
         # than falling through to OIDC.
         #
         # Neither registry in this workflow has a stored credential.
-        run: npm publish --provenance --access public
+        #
+        # STAGED, never published from here (WO-234). The version is not on npm
+        # until a maintainer approves it: npmjs.com, Staged Packages, Approve,
+        # with 2FA. A rejected version can be staged again; an approved one is
+        # used up like any other.
+        run: |
+          npm stage publish --provenance --access public
+          echo "::notice::Staged, not yet public. Approve it on npmjs.com (Staged Packages) to publish."

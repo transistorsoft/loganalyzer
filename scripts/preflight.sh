@@ -97,3 +97,4 @@ fi
 echo
 echo "${GREEN}preflight passed${RESET} — $PY_VER is ready to tag"
 echo "${DIM}  git tag v$PY_VER && git push origin v$PY_VER${RESET}"
+echo "${DIM}  then approve the staged npm version on npmjs.com (Staged Packages): the release stages it, it does not publish it${RESET}"
